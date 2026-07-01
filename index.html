@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cuaca Saya</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:linear-gradient(135deg,#4facfe,#00f2fe);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+.card{
+    width:320px;
+    background:rgba(255,255,255,.15);
+    backdrop-filter:blur(10px);
+    border-radius:20px;
+    padding:25px;
+    color:#fff;
+    text-align:center;
+    box-shadow:0 10px 25px rgba(0,0,0,.2);
+}
+h2{margin:0;}
+.temp{
+    font-size:55px;
+    margin:15px 0;
+    font-weight:bold;
+}
+.status{
+    font-size:24px;
+    margin-bottom:20px;
+}
+.info{
+    text-align:left;
+    line-height:1.8;
+}
+button{
+    margin-top:20px;
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:12px;
+    background:white;
+    color:#2196f3;
+    font-weight:bold;
+    cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+<h2 id="city">Mencari lokasi...</h2>
+
+<div class="temp" id="temp">--°C</div>
+
+<div class="status" id="status">Memuat...</div>
+
+<div class="info">
+🌡️ Suhu : <span id="t">-</span>°C<br>
+💨 Angin : <span id="wind">-</span> km/j<br>
+</div>
+
+<button onclick="loadWeather()">Refresh</button>
+
+</div>
+
+<script>
+
+const weatherCode={
+0:"☀️ Cerah",
+1:"🌤️ Cerah",
+2:"⛅ Berawan",
+3:"☁️ Mendung",
+45:"🌫️ Berkabut",
+48:"🌫️ Berkabut",
+51:"🌦️ Gerimis",
+53:"🌦️ Gerimis",
+55:"🌦️ Gerimis Lebat",
+61:"🌧️ Hujan",
+63:"🌧️ Hujan Sedang",
+65:"🌧️ Hujan Lebat",
+71:"❄️ Salju",
+80:"🌦️ Hujan",
+81:"🌧️ Hujan Lebat",
+82:"⛈️ Hujan Sangat Lebat",
+95:"⛈️ Badai Petir"
+};
+
+function loadWeather(){
+
+navigator.geolocation.getCurrentPosition(async(pos)=>{
+
+const lat=pos.coords.latitude;
+const lon=pos.coords.longitude;
+
+const geo=await fetch(`https://geocoding-api.open-meteo.com/v1/reverse?latitude=${lat}&longitude=${lon}`);
+const city=await geo.json();
+
+document.getElementById("city").innerHTML=city.results[0].name;
+
+const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m`);
+
+const data=await res.json();
+
+document.getElementById("temp").innerHTML=data.current.temperature_2m+"°C";
+document.getElementById("t").innerHTML=data.current.temperature_2m;
+document.getElementById("wind").innerHTML=data.current.wind_speed_10m;
+document.getElementById("status").innerHTML=weatherCode[data.current.weather_code]||"Tidak diketahui";
+
+},()=>{
+alert("Izinkan akses lokasi.");
+});
+
+}
+
+loadWeather();
+
+</script>
+
+</body>
+</html>
