@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOMIKO — Manga Store</title>
+<meta name="description" content="KOMIKO — Toko manga modern. Koleksi kurasi, edisi terbatas, dan rilisan terbaru.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,900&family=Inter:wght@300;400;500;600&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Noise overlay -->
+<div class="grain" aria-hidden="true"></div>
+
+<!-- Custom cursor (desktop) -->
+<div class="cursor" id="cursor" aria-hidden="true"></div>
+<div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+
+<!-- Scroll progress -->
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+<!-- ============ NAV ============ -->
+<header class="nav" id="nav">
+  <a href="#top" class="nav__brand" aria-label="KOMIKO home">
+    <span class="nav__mark">K</span>
+    <span class="nav__word">KOMIKO<span class="nav__dot">.</span></span>
+  </a>
+  <nav class="nav__links" aria-label="Primary">
+    <a href="#collection" data-link>Koleksi</a>
+    <a href="#featured" data-link>Unggulan</a>
+    <a href="#journal" data-link>Jurnal</a>
+    <a href="#store" data-link>Toko</a>
+  </nav>
+  <div class="nav__actions">
+    <button class="nav__cart" id="cartBtn" aria-label="Buka keranjang">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M4 5h2l1.5 11h11L20 8H7"/><circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/>
+      </svg>
+      <span class="nav__cart-count" id="cartCount">0</span>
+    </button>
+    <button class="nav__menu" id="menuToggle" aria-label="Menu" aria-expanded="false">
+      <span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<!-- Mobile menu -->
+<div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+  <a href="#collection" data-link>Koleksi</a>
+  <a href="#featured" data-link>Unggulan</a>
+  <a href="#journal" data-link>Jurnal</a>
+  <a href="#store" data-link>Toko</a>
+</div>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="hero">
+    <div class="hero__bg" aria-hidden="true">
+      <span class="hero__kanji">漫画</span>
+    </div>
+    <div class="hero__inner">
+      <p class="hero__eyebrow" data-reveal>Est. 2024 — Curated Manga</p>
+      <h1 class="hero__title">
+        <span class="hero__line" data-reveal-line>Cerita yang</span>
+        <span class="hero__line" data-reveal-line>membekas,</span>
+        <span class="hero__line hero__line--accent" data-reveal-line>halaman demi halaman.</span>
+      </h1>
+      <p class="hero__sub" data-reveal>Toko manga modern dengan koleksi terkurasi — dari klasik ikonik hingga rilisan terbaru, dikemas dengan presisi.</p>
+      <div class="hero__actions" data-reveal>
+        <a href="#collection" class="btn btn--primary" data-magnetic>
+          <span>Jelajahi Koleksi</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a href="#featured" class="btn btn--ghost" data-magnetic>Lihat Unggulan</a>
+      </div>
+      <div class="hero__meta" data-reveal>
+        <div><strong>1.200+</strong><span>Judul</span></div>
+        <div><strong>48</strong><span>Edisi Terbatas</span></div>
+        <div><strong>4.9</strong><span>Rating Pembaca</span></div>
+      </div>
+    </div>
+    <div class="hero__scroll" aria-hidden="true">
+      <span>Scroll</span>
+      <i></i>
+    </div>
+  </section>
+
+  <!-- ============ MARQUEE ============ -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee__track">
+      <span>SHONEN</span><span class="marquee__dot">✦</span>
+      <span>SEINEN</span><span class="marquee__dot">✦</span>
+      <span>SHOJO</span><span class="marquee__dot">✦</span>
+      <span>ISEKAI</span><span class="marquee__dot">✦</span>
+      <span>SLICE OF LIFE</span><span class="marquee__dot">✦</span>
+      <span>SHONEN</span><span class="marquee__dot">✦</span>
+      <span>SEINEN</span><span class="marquee__dot">✦</span>
+      <span>SHOJO</span><span class="marquee__dot">✦</span>
+      <span>ISEKAI</span><span class="marquee__dot">✦</span>
+      <span>SLICE OF LIFE</span><span class="marquee__dot">✦</span>
+    </div>
+  </div>
+
+  <!-- ============ COLLECTION ============ -->
+  <section class="section collection" id="collection">
+    <div class="section__head">
+      <div>
+        <p class="section__eyebrow" data-reveal>01 — Koleksi</p>
+        <h2 class="section__title" data-reveal>Pilih duniamu.</h2>
+      </div>
+      <p class="section__lead" data-reveal>Setiap judul dipilih manual oleh kurator kami. Bukan sekadar rak — ini arsip cerita.</p>
+    </div>
+
+    <div class="collection__grid" id="collectionGrid">
+      <!-- Cards injected by JS -->
+    </div>
+  </section>
+
+  <!-- ============ FEATURED ============ -->
+  <section class="section featured" id="featured">
+    <div class="featured__inner">
+      <div class="featured__visual" data-reveal>
+        <div class="featured__cover" id="featuredCover">
+          <span class="featured__cover-kanji">週刊</span>
+        </div>
+        <div class="featured__badge">Edisi Terbatas</div>
+      </div>
+      <div class="featured__content">
+        <p class="section__eyebrow" data-reveal>02 — Unggulan</p>
+        <h2 class="featured__title" data-reveal>Rilisan bulan ini yang wajib kamu punya.</h2>
+        <p class="featured__text" data-reveal>Kurasi edisi terbatas dengan sampul eksklusif, bonus ilustrasi, dan kualitas cetak premium. Stok terbatas — setiap edisi diberi nomor.</p>
+        <ul class="featured__list">
+          <li data-reveal><span>01</span>Sampul eksklusif beremboss</li>
+          <li data-reveal><span>02</span>Bonus art print 2 halaman</li>
+          <li data-reveal><span>03</span>Nomor seri & sertifikat</li>
+        </ul>
+        <a href="#store" class="btn btn--primary" data-magnetic data-reveal>
+          <span>Lihat Edisi Terbatas</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ JOURNAL ============ -->
+  <section class="section journal" id="journal">
+    <div class="section__head">
+      <div>
+        <p class="section__eyebrow" data-reveal>03 — Jurnal</p>
+        <h2 class="section__title" data-reveal>Catatan pembaca.</h2>
+      </div>
+      <p class="section__lead" data-reveal>Ulasan, esai, dan panduan dari komunitas — bukan sekadar rating bintang.</p>
+    </div>
+    <div class="journal__grid">
+      <article class="journal__card" data-reveal>
+        <span class="journal__tag">Esai</span>
+        <h3>Mengapa panel tanpa teks lebih kuat dari dialog</h3>
+        <p>Ruang kosong di manga bukan kekosongan — ia adalah jeda yang memaksa pembaca merasakan.</p>
+        <span class="journal__meta">7 menit baca</span>
+      </article>
+      <article class="journal__card" data-reveal>
+        <span class="journal__tag">Panduan</span>
+        <h3>Dari mana mulai membaca seinan untuk pemula</h3>
+        <p>Lima judul yang tidak menuntut pengetahuan sebelumnya, tapi tetap meninggalkan kesan.</p>
+        <span class="journal__meta">5 menit baca</span>
+      </article>
+      <article class="journal__card" data-reveal>
+        <span class="journal__tag">Ulasan</span>
+        <h3>Edisi terbatas: investasi atau kenangan?</h3>
+        <p>Kami membedah nilai sebuah edisi — dari kualitas cetak hingga makna personal.</p>
+        <span class="journal__meta">6 menit baca</span>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ STORE / CTA ============ -->
+  <section class="section store" id="store">
+    <div class="store__inner">
+      <p class="section__eyebrow" data-reveal>04 — Toko</p>
+      <h2 class="store__title" data-reveal>Siap menambah rak?</h2>
+      <p class="store__text" data-reveal>Gratis ongkir untuk pembelian di atas Rp300.000. Setiap paket dikemas dengan pelindung khusus agar sudut buku tetap sempurna.</p>
+      <div class="store__actions" data-reveal>
+        <a href="#collection" class="btn btn--primary btn--lg" data-magnetic>
+          <span>Mulai Belanja</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a href="#journal" class="btn btn--ghost btn--lg" data-magnetic>Baca Jurnal</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="footer">
+  <div class="footer__inner">
+    <div class="footer__brand">
+      <span class="nav__mark">K</span>
+      <p>KOMIKO — toko manga modern untuk pembaca yang menghargai cerita.</p>
+    </div>
+    <div class="footer__cols">
+      <div>
+        <h4>Jelajahi</h4>
+        <a href="#collection">Koleksi</a>
+        <a href="#featured">Unggulan</a>
+        <a href="#journal">Jurnal</a>
+      </div>
+      <div>
+        <h4>Bantuan</h4>
+        <a href="#store">Pengiriman</a>
+        <a href="#store">Pengembalian</a>
+        <a href="#store">Kontak</a>
+      </div>
+      <div>
+        <h4>Sosial</h4>
+        <a href="#top">Instagram</a>
+        <a href="#top">X / Twitter</a>
+        <a href="#top">Discord</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer__bottom">
+    <span>© 2024 KOMIKO. Semua hak dilindungi.</span>
+    <span>Dibuat dengan presisi.</span>
+  </div>
+</footer>
+
+<!-- ============ CART DRAWER ============ -->
+<div class="cart-overlay" id="cartOverlay" aria-hidden="true"></div>
+<aside class="cart" id="cart" aria-hidden="true" aria-label="Keranjang">
+  <div class="cart__head">
+    <h3>Keranjang</h3>
+    <button class="cart__close" id="cartClose" aria-label="Tutup keranjang">✕</button>
+  </div>
+  <div class="cart__items" id="cartItems"></div>
+  <div class="cart__foot">
+    <div class="cart__total"><span>Total</span><strong id="cartTotal">Rp0</strong></div>
+    <button class="btn btn--primary btn--full" id="checkoutBtn">Checkout</button>
+  </div>
+</aside>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
