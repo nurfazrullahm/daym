@@ -3,320 +3,39 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>NOXIRA — Black Hole Simulator</title>
+<title>NOXIRA</title>
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23000'/><circle cx='32' cy='32' r='18' fill='none' stroke='%23ff5c5c' stroke-width='3'/><circle cx='32' cy='32' r='8' fill='%23000' stroke='%23ff9f43' stroke-width='2'/></svg>">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;overscroll-behavior:none}
-body{color:#e8ecf4;font-family:'Courier New',monospace;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;background:#000}
 #gl:active{cursor:grabbing}
-
-/* HUD — minimal, hanya FPS + brand + tombol panel */
-.hud{
-  position:fixed;z-index:10;pointer-events:none;
-  font-family:'Courier New',monospace;
-}
-.hud-tl{
-  top:14px;left:14px;
-  display:flex;align-items:center;gap:10px;
-  padding:8px 14px;
-  background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  border:1px solid rgba(255,92,92,.3);border-radius:6px;
-}
-.hud-tl .dot{
-  width:8px;height:8px;border-radius:50%;background:#ff5c5c;
-  box-shadow:0 0 10px #ff5c5c;animation:pulse 1.5s ease-in-out infinite;
-}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-.hud-tl .name{font-size:11px;letter-spacing:.24em;font-weight:700;color:#e8ecf4}
-.hud-tl .badge{
-  font-size:8px;letter-spacing:.12em;color:#ff5c5c;
-  background:rgba(255,92,92,.12);padding:2px 6px;border-radius:3px;
-  animation:glow 2s ease-in-out infinite;
-}
-@keyframes glow{0%,100%{box-shadow:0 0 0 rgba(255,92,92,.4)}50%{box-shadow:0 0 8px rgba(255,92,92,.6)}}
-
-.hud-tr{
-  top:14px;right:14px;
-  text-align:right;
-}
-.fps-box{
-  padding:10px 16px;
-  background:rgba(0,0,0,.65);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  border:1px solid rgba(255,255,255,.14);border-radius:6px;
-  min-width:96px;
-}
-.fps-num{
-  font-size:32px;font-weight:700;line-height:1;letter-spacing:-1px;
-  color:#4ade80;text-shadow:0 0 16px currentColor;
-}
-.fps-num.mid{color:#ffb347}
-.fps-num.bad{color:#ff5c5c}
-.fps-lbl{
-  font-size:8px;letter-spacing:.3em;color:#7a8798;
-  margin-top:4px;text-transform:uppercase;
-}
-
-/* panel toggle — satu-satunya tombol */
-.hud-br{
-  bottom:14px;right:14px;
-  display:flex;flex-direction:column;gap:8px;align-items:flex-end;
-  pointer-events:auto;
-}
-.panel-btn{
-  width:44px;height:44px;
-  background:rgba(0,0,0,.65);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  border:1px solid rgba(255,255,255,.18);border-radius:6px;
-  display:grid;place-items:center;
-  cursor:pointer;color:#e8ecf4;
-  transition:all .15s;pointer-events:auto;
-  -webkit-tap-highlight-color:transparent;
-}
-.panel-btn:hover{border-color:#4dd4f0;color:#4dd4f0}
-.panel-btn:active{transform:scale(.94)}
-.panel-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
-
-/* CONTROL PANEL — muncul saat tombol ditekan */
-#ctrlPanel{
-  position:fixed;top:0;right:0;bottom:0;
-  width:300px;max-width:85vw;
-  background:rgba(10,14,24,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-  border-left:1px solid rgba(255,255,255,.14);
-  padding:18px 16px;overflow-y:auto;
-  transform:translateX(100%);transition:transform .4s cubic-bezier(.22,1,.36,1);
-  z-index:50;font-family:'Courier New',monospace;
-}
-#ctrlPanel.open{transform:translateX(0)}
-#ctrlPanel h2{
-  font-size:11px;letter-spacing:.22em;color:#4dd4f0;font-weight:700;
-  padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.1);
-  margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;
-}
-#ctrlPanel h2 .close-x{
-  width:26px;height:26px;border:1px solid rgba(255,255,255,.18);border-radius:4px;
-  display:grid;place-items:center;cursor:pointer;color:#7a8798;
-  transition:all .15s;
-}
-#ctrlPanel h2 .close-x:hover{border-color:#ff5c5c;color:#ff5c5c}
-.sec{margin-bottom:14px}
-.sec-title{
-  font-size:9px;letter-spacing:.16em;color:#4dd4f0;
-  text-transform:uppercase;margin-bottom:8px;
-  padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,.08);
-}
-.row{
-  display:flex;justify-content:space-between;align-items:center;
-  padding:5px 0;font-size:10px;color:#7a8798;gap:8px;
-}
-.row .val{font-family:'Courier New',monospace;font-size:10px;color:#4dd4f0;font-weight:600}
-.row input[type=range]{
-  width:100%;height:3px;background:rgba(255,255,255,.18);border-radius:2px;outline:none;
-  -webkit-appearance:none;appearance:none;touch-action:none;
-}
-.row input[type=range]::-webkit-slider-thumb{
-  -webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;
-  background:#4dd4f0;cursor:pointer;box-shadow:0 0 6px rgba(77,212,240,.6);
-}
-.row input[type=range]::-moz-range-thumb{
-  width:14px;height:14px;border-radius:50%;background:#4dd4f0;cursor:pointer;border:none;
-}
-.param{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
-.param label{display:flex;justify-content:space-between;align-items:baseline;font-size:10px;color:#7a8798}
-.param label .val{font-family:'Courier New',monospace;font-size:10px;color:#4dd4f0;font-weight:600}
-
-.switch-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:10px;color:#7a8798;gap:8px}
-.switch{width:32px;height:18px;background:rgba(255,255,255,.18);border-radius:9px;position:relative;transition:background .2s;cursor:pointer;flex-shrink:0}
-.switch::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;background:#e8ecf4;border-radius:50%;transition:transform .2s}
-.switch.on{background:#4dd4f0}
-.switch.on::after{transform:translateX(14px)}
-.switch.danger.on{background:#ff5c5c}
-
-.q-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.q-btn{
-  padding:7px;border:1px solid rgba(255,255,255,.18);border-radius:4px;
-  font-family:'Courier New',monospace;font-size:9px;letter-spacing:.1em;
-  color:#7a8798;background:transparent;cursor:pointer;transition:all .15s;
-  -webkit-tap-highlight-color:transparent;
-}
-.q-btn:hover{border-color:#4dd4f0;color:#4dd4f0}
-.q-btn.active{background:#4dd4f0;color:#000;border-color:#4dd4f0}
-.q-btn.omega{border-color:rgba(255,92,92,.4);color:#ff5c5c}
-.q-btn.omega.active{background:#ff5c5c;color:#fff;border-color:#ff5c5c;box-shadow:0 0 10px rgba(255,92,92,.5)}
-.q-info{font-size:8px;color:#4a5568;margin-top:6px;line-height:1.5}
-
-@media(max-width:600px){
-  .hud-tl{padding:6px 10px;gap:7px}
-  .hud-tl .name{font-size:9px;letter-spacing:.16em}
-  .hud-tl .badge{font-size:7px;padding:2px 4px}
-  .hud-tr{top:10px;right:10px}
-  .fps-box{padding:8px 12px;min-width:76px}
-  .fps-num{font-size:24px}
-  .fps-lbl{font-size:7px}
-  .hud-tl{top:10px;left:10px}
-  .hud-br{bottom:10px;right:10px;gap:6px}
-  .panel-btn{width:38px;height:38px}
-  .panel-btn svg{width:16px;height:16px}
-  #ctrlPanel{width:270px}
-}
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
-}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 
 <canvas id="gl"></canvas>
 
-<!-- TOP LEFT — Brand -->
-<div class="hud hud-tl">
-  <span class="dot"></span>
-  <span class="name">NOXIRA</span>
-  <span class="badge" id="presetBadge">OMEGA</span>
-</div>
-
-<!-- TOP RIGHT — Only FPS -->
-<div class="hud hud-tr">
-  <div class="fps-box">
-    <div class="fps-num good" id="fpsNum">—</div>
-    <div class="fps-lbl">FPS</div>
-  </div>
-</div>
-
-<!-- BOTTOM RIGHT — Panel toggle -->
-<div class="hud hud-br">
-  <button class="panel-btn" id="panelToggle" type="button" aria-label="Open settings">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-  </button>
-</div>
-
-<!-- CONTROL PANEL -->
-<div id="ctrlPanel">
-  <h2>
-    <span>NOXIRA</span>
-    <span class="close-x" id="panelClose">×</span>
-  </h2>
-
-  <div class="sec">
-    <div class="sec-title">Quality</div>
-    <div class="q-grid" id="qualityGrid">
-      <button class="q-btn" data-preset="low" type="button">LOW</button>
-      <button class="q-btn" data-preset="medium" type="button">MEDIUM</button>
-      <button class="q-btn" data-preset="high" type="button">HIGH</button>
-      <button class="q-btn" data-preset="ultra" type="button">ULTRA</button>
-      <button class="q-btn omega active" data-preset="omega" type="button" style="grid-column:1/-1">OMEGA</button>
-    </div>
-    <div class="q-info" id="presetInfo"></div>
-  </div>
-
-  <div class="sec">
-    <div class="sec-title">Black Hole</div>
-    <div class="param"><label>Mass (rs) <span class="val" id="valRs">1.00</span></label><input type="range" id="rsRange" min="0.5" max="3.0" step="0.05" value="1.0"></div>
-    <div class="param"><label>Spin <span class="val" id="valSpin">0.00</span></label><input type="range" id="spinRange" min="0" max="0.99" step="0.01" value="0"></div>
-    <div class="param"><label>Lensing <span class="val" id="valLensing">1.00</span></label><input type="range" id="lensingRange" min="0.5" max="2.0" step="0.05" value="1.0"></div>
-  </div>
-
-  <div class="sec">
-    <div class="sec-title">Accretion Disk</div>
-    <div class="param"><label>Density <span class="val" id="valDiskDensity">1.00</span></label><input type="range" id="diskDensityRange" min="0" max="2" step="0.05" value="1.0"></div>
-    <div class="param"><label>Temperature <span class="val" id="valDiskTemp">1.00</span></label><input type="range" id="diskTempRange" min="0.3" max="2.0" step="0.05" value="1.0"></div>
-    <div class="param"><label>Plasma brightness <span class="val" id="valPlasma">1.00</span></label><input type="range" id="plasmaRange" min="0.2" max="2.5" step="0.05" value="1.0"></div>
-  </div>
-
-  <div class="sec">
-    <div class="sec-title">Effects</div>
-    <div class="switch-row"><span>Star field</span><div class="switch on" id="swStars"></div></div>
-    <div class="switch-row"><span>Lens flare</span><div class="switch on" id="swLensFlare"></div></div>
-    <div class="switch-row"><span>Volumetric</span><div class="switch on" id="swVolumetric"></div></div>
-    <div class="switch-row"><span>Photon ring</span><div class="switch on" id="swPhotonRing"></div></div>
-    <div class="switch-row"><span>Nebula</span><div class="switch on" id="swNebula"></div></div>
-    <div class="switch-row"><span>Shadow rays</span><div class="switch danger on" id="swShadow"></div></div>
-    <div class="switch-row"><span>Chromatic (3×)</span><div class="switch danger on" id="swChromatic"></div></div>
-  </div>
-
-  <div class="sec">
-    <div class="sec-title">Scenario</div>
-    <select id="scenarioSelect" style="width:100%;padding:7px 10px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.18);border-radius:5px;color:#e8ecf4;font-family:'Courier New',monospace;font-size:10px;letter-spacing:.06em;cursor:pointer;outline:none;-webkit-appearance:none;appearance:none;background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%237a8798%22 stroke-width=%221.5%22/%3E%3C/svg%3E');background-repeat:no-repeat;background-position:right 10px center"></select>
-  </div>
-</div>
-
 <script>
 (function(){
 'use strict';
 
-/* ============================================================
-   UTILS
-   ============================================================ */
-function $(s,c){ return (c||document).querySelector(s); }
-function $$(s,c){ return Array.prototype.slice.call((c||document).querySelectorAll(s)); }
-function toast(msg){ /* removed — no toast in minimal HUD */ }
-
-/* ============================================================
-   STATE
-   ============================================================ */
-var state = {
-  rs: 1.0, spin: 0.0, diskInner: 1.6, diskOuter: 6.0,
-  diskDensity: 1.0, diskTemp: 1.0, diskThick: 1.0,
-  lensing: 1.0, plasmaBright: 1.0,
-  stars: 1, lensFlare: 1, chromatic: 1, volumetric: 1,
-  photonRing: 1, shadowRays: 1, nebula: 1,
-  time: 0, timeScale: 1,
-  camRotX: 0.18, camRotY: 0.40, camZoom: 1.0, camTargetZoom: 1.0,
-  camDist: 14.0, autoOrbit: true, cinematic: false,
-  preset: 'omega', renderScale: 1.0,
-  fps: 0, frameTimes: []
-};
-
-var PRESETS = {
-  low:     { renderScale: 0.50, steps: 64,   octaves: 3,  bloom: false, shadow: 0, nebula: 0 },
-  medium:  { renderScale: 0.65, steps: 120,  octaves: 4,  bloom: false, shadow: 0, nebula: 0 },
-  high:    { renderScale: 0.85, steps: 240,  octaves: 6,  bloom: false, shadow: 0, nebula: 0 },
-  ultra:   { renderScale: 1.00, steps: 512,  octaves: 10, bloom: true,  shadow: 1, nebula: 1 },
-  omega:   { renderScale: 1.00, steps: 2048, octaves: 20, bloom: true,  shadow: 1, nebula: 1 }
-};
-
-var SCENARIOS = {
-  stellar:      { name:'Stellar Black Hole',      params:{ rs:1.0, spin:0.0,  diskInner:1.8, diskOuter:5.5, diskDensity:0.8, diskTemp:1.0, diskThick:0.8, lensing:1.0, plasmaBright:0.9 }, camDist:14, camZoom:1.0 },
-  supermassive: { name:'Supermassive Black Hole', params:{ rs:2.5, spin:0.4,  diskInner:1.4, diskOuter:8.0, diskDensity:1.2, diskTemp:0.8, diskThick:1.0, lensing:1.2, plasmaBright:1.1 }, camDist:22, camZoom:1.0 },
-  kerr:         { name:'Rotating Kerr Black Hole',params:{ rs:1.5, spin:0.85, diskInner:1.3, diskOuter:7.0, diskDensity:1.1, diskTemp:1.1, diskThick:0.9, lensing:1.15,plasmaBright:1.2 }, camDist:16, camZoom:1.0 },
-  extremeSpin:  { name:'Extreme Spin (a/M = 0.99)',params:{ rs:1.5, spin:0.99, diskInner:1.1, diskOuter:7.0, diskDensity:1.3, diskTemp:1.2, diskThick:0.7, lensing:1.3, plasmaBright:1.3 }, camDist:15, camZoom:1.0 },
-  bright:       { name:'Bright Accretion Disk',   params:{ rs:1.5, spin:0.2,  diskInner:1.5, diskOuter:6.5, diskDensity:1.6, diskTemp:1.4, diskThick:1.1, lensing:1.0, plasmaBright:1.5 }, camDist:15, camZoom:1.0 },
-  isolated:     { name:'Isolated Black Hole',     params:{ rs:1.2, spin:0.0,  diskInner:1.8, diskOuter:5.0, diskDensity:0.0, diskTemp:1.0, diskThick:0.5, lensing:1.4, plasmaBright:0.0 }, camDist:12, camZoom:1.1 },
-  lensing:      { name:'Gravitational Lensing Experiment', params:{ rs:1.8, spin:0.0, diskInner:2.0, diskOuter:4.0, diskDensity:0.5, diskTemp:0.6, diskThick:0.5, lensing:1.8, plasmaBright:0.7 }, camDist:13, camZoom:1.1 }
-};
-
-/* ============================================================
-   WEBGL INIT — auto-launch, no button
-   ============================================================ */
-var canvas = $('#gl');
+var canvas = document.getElementById('gl');
 var gl = null;
-var webglReady = false;
-var progMain = null, progBright = null, progBlur = null, progComposite = null;
-var U = {};
-var quad = null;
-var usingPrecision = 'highp';
-var maxTexSize = 2048;
-var fboMain = null, fboBloomA = null, fboBloomB = null;
-var useFBOBloom = false;
+try {
+  gl = canvas.getContext('webgl', { antialias:false, depth:false, stencil:false, alpha:false, preserveDrawingBuffer:false, powerPreference:'high-performance' });
+  if(!gl) gl = canvas.getContext('experimental-webgl', { antialias:false, depth:false, stencil:false, alpha:false });
+} catch(e){}
+if(!gl){ document.body.innerHTML = ''; return; }
 
-if(canvas){
-  try {
-    gl = canvas.getContext('webgl', { antialias:false, depth:false, stencil:false, alpha:false, preserveDrawingBuffer:false, powerPreference:'high-performance' });
-    if(!gl) gl = canvas.getContext('experimental-webgl', { antialias:false, depth:false, stencil:false, alpha:false });
-    if(gl) webglReady = true;
-  } catch(e){ console.error('[NOXIRA] WebGL context failed:', e); }
-}
-
-/* ============================================================
-   SHADERS
-   ============================================================ */
 var VERT = 'attribute vec2 a_pos;\nvoid main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }\n';
 
 function buildFragMain(precision){
   return precision + '\n' + [
 'precision highp float;',
-'',
 'uniform vec2  u_res;',
 'uniform float u_time;',
 'uniform mat3  u_rot;',
@@ -340,7 +59,6 @@ function buildFragMain(precision){
 'uniform float u_photonRing;',
 'uniform float u_shadowRays;',
 'uniform float u_nebula;',
-'',
 'float hash(vec3 p){',
 '  p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));',
 '  p *= 17.0;',
@@ -404,7 +122,7 @@ function buildFragMain(precision){
 'float nebulaDensity(vec3 p){',
 '  if(u_nebula < 0.5) return 0.0;',
 '  float r = length(p);',
-'  float shell = smoothstep(8.0, 3.0, r) * smoothstep(1.5, 3.0, r);',
+'  float shell = smoothstep(12.0, 4.0, r) * smoothstep(2.0, 4.0, r);',
 '  if(shell < 0.001) return 0.0;',
 '  vec3 q = p * 0.35 + vec3(u_time * 0.03, 0.0, u_time * 0.02);',
 '  float n = fbm(q);',
@@ -462,7 +180,7 @@ function buildFragMain(precision){
 '  vec3 pos = p + dir * 0.05;',
 '  vec3 vel = dir;',
 '  float trans = 1.0;',
-'  const int SHADOW_STEPS = 32;',
+'  const int SHADOW_STEPS = 48;',
 '  for(int i = 0; i < SHADOW_STEPS; i++){',
 '    float r = length(pos);',
 '    if(r < u_rs * 1.1) return 0.0;',
@@ -473,7 +191,7 @@ function buildFragMain(precision){
 '    }',
 '    float dt = clamp(0.15 * r / u_rs, 0.05, 0.8);',
 '    pos += vel * dt;',
-'    if(r > 15.0) break;',
+'    if(r > 20.0) break;',
 '  }',
 '  return trans;',
 '}',
@@ -485,39 +203,39 @@ function buildFragMain(precision){
 '  float transmittance = 1.0;',
 '  bool captured = false;',
 '  float photonEnergy = 0.0;',
-'  const int MAX_STEPS = 2560;',
+'  const int MAX_STEPS = 4096;',
 '  for(int i = 0; i < MAX_STEPS; i++){',
 '    if(i >= u_steps) break;',
 '    if(transmittance < 0.02) break;',
-'    if(totalDist > 80.0) break;',
+'    if(totalDist > 100.0) break;',
 '    float r = length(pos);',
 '    if(r < u_rs){ captured = true; break; }',
-'    float dt = clamp(0.06 * r / u_rs, 0.01, 0.55);',
-'    dt = min(dt, max(r - u_rs, 0.005));',
-'    if(abs(pos.y) < 0.30 * u_rs && length(pos.xz) < u_diskOuter * u_rs + 0.5){',
+'    float dt = clamp(0.05 * r / u_rs, 0.008, 0.5);',
+'    dt = min(dt, max(r - u_rs, 0.004));',
+'    if(abs(pos.y) < 0.35 * u_rs && length(pos.xz) < u_diskOuter * u_rs + 0.5){',
 '      float d = diskDensity(pos);',
 '      if(d > 0.0005){',
 '        vec3 c = shadeDisk(pos, normalize(vel));',
 '        if(u_shadowRays > 0.5){ c *= shadowRay(pos); }',
-'        float alpha = d * dt * 4.5;',
+'        float alpha = d * dt * 5.0;',
 '        accum += c * alpha * transmittance;',
 '        transmittance *= (1.0 - alpha);',
 '      }',
 '    }',
-'    if(u_volumetric > 0.5 && r < u_rs * 3.5){',
-'      float halo = exp(-(r - u_rs) * 0.8) * 0.012;',
+'    if(u_volumetric > 0.5 && r < u_rs * 4.0){',
+'      float halo = exp(-(r - u_rs) * 0.7) * 0.014;',
 '      accum += vec3(1.0, 0.55, 0.25) * halo * transmittance;',
 '    }',
 '    if(u_nebula > 0.5){',
 '      float nd = nebulaDensity(pos);',
 '      if(nd > 0.001){',
 '        vec3 nc = mix(vec3(0.15, 0.1, 0.35), vec3(0.35, 0.15, 0.5), nd * 5.0);',
-'        accum += nc * nd * 8.0 * transmittance;',
+'        accum += nc * nd * 10.0 * transmittance;',
 '      }',
 '    }',
 '    if(u_photonRing > 0.5){',
 '      float ringBand = smoothstep(1.62 * u_rs, 1.50 * u_rs, r) * smoothstep(1.35 * u_rs, 1.50 * u_rs, r);',
-'      if(ringBand > 0.01){ photonEnergy += ringBand * 0.02 * transmittance; }',
+'      if(ringBand > 0.01){ photonEnergy += ringBand * 0.025 * transmittance; }',
 '    }',
 '    vec3 a = geodesicAccel(pos, vel);',
 '    vel += a * dt;',
@@ -527,7 +245,7 @@ function buildFragMain(precision){
 '  vec3 col;',
 '  if(captured){ col = accum; }',
 '  else { col = accum + background(normalize(vel)) * transmittance; }',
-'  col += vec3(1.0, 0.85, 0.65) * photonEnergy * 2.5;',
+'  col += vec3(1.0, 0.85, 0.65) * photonEnergy * 3.0;',
 '  return col;',
 '}',
 'void main(){',
@@ -538,7 +256,7 @@ function buildFragMain(precision){
 '  rdBase = u_rot * rdBase;',
 '  vec3 col;',
 '  if(u_chromatic > 0.5){',
-'    float offR = 0.0022 * length(uv);',
+'    float offR = 0.003 * length(uv);',
 '    vec2 uvR = uv * (1.0 - offR);',
 '    vec2 uvG = uv;',
 '    vec2 uvB = uv * (1.0 + offR);',
@@ -554,7 +272,7 @@ function buildFragMain(precision){
 '  }',
 '  if(u_lensFlare > 0.5){',
 '    float cc = length(uv);',
-'    float flare = exp(-cc * 18.0) * 0.5;',
+'    float flare = exp(-cc * 18.0) * 0.6;',
 '    col += vec3(1.0, 0.85, 0.6) * flare * (col.r + col.g);',
 '  }',
 '  float vig = 1.0 - 0.30 * dot(uv, uv);',
@@ -615,9 +333,6 @@ var FRAG_COMPOSITE = [
 '}'
 ].join('\n');
 
-/* ============================================================
-   COMPILE
-   ============================================================ */
 function compileShader(type, src){
   var s = gl.createShader(type);
   if(!s) return { error: 'createShader returned null' };
@@ -651,37 +366,33 @@ function buildProgram(vsrc, fsrc){
   return { program: prog };
 }
 
-if(webglReady){
-  var mainResult = buildProgram(VERT, buildFragMain('precision highp float;'));
-  usingPrecision = 'highp';
-  if(mainResult.error){
-    mainResult = buildProgram(VERT, buildFragMain('precision mediump float;'));
-    usingPrecision = 'mediump';
-  }
-  if(!mainResult.error && mainResult.program){
-    progMain = mainResult.program;
-    try { maxTexSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048; } catch(e){}
-    try {
-      var r1 = buildProgram(VERT, FRAG_BRIGHT); progBright = r1.program || null;
-      var r2 = buildProgram(VERT, FRAG_BLUR); progBlur = r2.program || null;
-      var r3 = buildProgram(VERT, FRAG_COMPOSITE); progComposite = r3.program || null;
-    } catch(e){ progBright = progBlur = progComposite = null; }
-
-    quad = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
-
-    ['u_res','u_time','u_rot','u_zoom','u_steps','u_octaves','u_camDist',
-     'u_rs','u_spin','u_diskInner','u_diskOuter','u_diskDensity','u_diskTemp',
-     'u_diskThick','u_lensing','u_plasmaBright',
-     'u_stars','u_lensFlare','u_chromatic','u_volumetric','u_photonRing',
-     'u_shadowRays','u_nebula'
-    ].forEach(function(n){ U[n] = gl.getUniformLocation(progMain, n); });
-  } else {
-    console.error('[NOXIRA] Shader compile failed:', mainResult.error);
-    progMain = null;
-  }
+var mainResult = buildProgram(VERT, buildFragMain('precision highp float;'));
+if(mainResult.error){
+  mainResult = buildProgram(VERT, buildFragMain('precision mediump float;'));
 }
+if(mainResult.error || !mainResult.program){
+  document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ff5c5c;font-family:monospace;font-size:12px;text-align:center;padding:20px">Shader compile failed. Try a different browser.</div>';
+  return;
+}
+var progMain = mainResult.program;
+var progBright = buildProgram(VERT, FRAG_BRIGHT).program;
+var progBlur = buildProgram(VERT, FRAG_BLUR).program;
+var progComposite = buildProgram(VERT, FRAG_COMPOSITE).program;
+
+var quad = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+var maxTexSize = 2048;
+try { maxTexSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048; } catch(e){}
+
+var U = {};
+['u_res','u_time','u_rot','u_zoom','u_steps','u_octaves','u_camDist',
+ 'u_rs','u_spin','u_diskInner','u_diskOuter','u_diskDensity','u_diskTemp',
+ 'u_diskThick','u_lensing','u_plasmaBright',
+ 'u_stars','u_lensFlare','u_chromatic','u_volumetric','u_photonRing',
+ 'u_shadowRays','u_nebula'
+].forEach(function(n){ U[n] = gl.getUniformLocation(progMain, n); });
 
 /* ============================================================
    FBO
@@ -705,34 +416,48 @@ function destroyFBO(f){
   try { if(f.fbo) gl.deleteFramebuffer(f.fbo); } catch(e){}
   try { if(f.tex) gl.deleteTexture(f.tex); } catch(e){}
 }
-function recreateFBOs(w, h){
-  destroyFBO(fboMain); destroyFBO(fboBloomA); destroyFBO(fboBloomB);
-  fboMain = fboBloomA = fboBloomB = null;
-  if(!webglReady || !useFBOBloom) return;
-  if(w > maxTexSize || h > maxTexSize) return;
-  try {
-    fboMain = createFBO(w, h);
-    var bw = Math.max(1, Math.floor(w / 4));
-    var bh = Math.max(1, Math.floor(h / 4));
-    fboBloomA = createFBO(bw, bh);
-    fboBloomB = createFBO(bw, bh);
-  } catch(e){ useFBOBloom = false; }
-}
 
-function setupQuadAttrib(prog){
-  var aPos = gl.getAttribLocation(prog, 'a_pos');
-  if(aPos < 0) return false;
-  gl.enableVertexAttribArray(aPos);
-  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-  return true;
-}
+var fboMain = null, fboBloomA = null, fboBloomB = null;
+var useFBOBloom = false;
+
+/* ============================================================
+   STATE — SUPERMASSIVE OMEGA, NO UI
+   ============================================================ */
+var state = {
+  // Supermassive black hole (large rs, big disk)
+  rs: 2.5,
+  spin: 0.4,
+  diskInner: 1.4,
+  diskOuter: 8.0,
+  diskDensity: 1.2,
+  diskTemp: 0.9,
+  diskThick: 1.0,
+  lensing: 1.2,
+  plasmaBright: 1.2,
+  stars: 1,
+  lensFlare: 1,
+  chromatic: 1,
+  volumetric: 1,
+  photonRing: 1,
+  shadowRays: 1,
+  nebula: 1,
+  time: 0,
+  camRotX: 0.20,
+  camRotY: 0.40,
+  camZoom: 1.0,
+  camTargetZoom: 1.0,
+  camDist: 24.0,
+  // OMEGA preset — super heavy
+  steps: 4096,
+  octaves: 24,
+  renderScale: 1.0
+};
 
 /* ============================================================
    RESIZE
    ============================================================ */
 var canvasW = 0, canvasH = 0, offW = 0, offH = 0;
 function resize(){
-  if(!canvas) return;
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   var r = canvas.getBoundingClientRect();
   canvasW = Math.max(1, Math.floor(r.width * dpr));
@@ -742,13 +467,21 @@ function resize(){
   computeRenderSize();
 }
 function computeRenderSize(){
-  var q = PRESETS[state.preset];
-  if(!q) return;
-  offW = Math.max(64, Math.floor(canvasW * q.renderScale));
-  offH = Math.max(64, Math.floor(canvasH * q.renderScale));
-  if(webglReady){ try { gl.viewport(0, 0, offW, offH); } catch(e){} }
-  useFBOBloom = q.bloom && !!progBright && !!progBlur && !!progComposite && webglReady;
-  recreateFBOs(offW, offH);
+  offW = Math.max(64, Math.floor(canvasW * state.renderScale));
+  offH = Math.max(64, Math.floor(canvasH * state.renderScale));
+  try { gl.viewport(0, 0, offW, offH); } catch(e){}
+  useFBOBloom = !!progBright && !!progBlur && !!progComposite;
+  destroyFBO(fboMain); destroyFBO(fboBloomA); destroyFBO(fboBloomB);
+  fboMain = fboBloomA = fboBloomB = null;
+  if(useFBOBloom && offW <= maxTexSize && offH <= maxTexSize){
+    try {
+      fboMain = createFBO(offW, offH);
+      var bw = Math.max(1, Math.floor(offW / 4));
+      var bh = Math.max(1, Math.floor(offH / 4));
+      fboBloomA = createFBO(bw, bh);
+      fboBloomB = createFBO(bw, bh);
+    } catch(e){ useFBOBloom = false; }
+  }
 }
 
 /* ============================================================
@@ -765,95 +498,86 @@ function buildRotMatrix(rx, ry){
 }
 
 /* ============================================================
-   INPUT
+   INPUT — drag orbit + wheel zoom
    ============================================================ */
 var dragging = false, dragStart = { x:0, y:0 };
-function bindInput(){
-  if(!canvas) return;
-  canvas.addEventListener('mousedown', function(e){
-    dragging = true;
-    dragStart = { x: e.clientX, y: e.clientY };
-    e.preventDefault();
-  });
-  window.addEventListener('mousemove', function(e){
-    if(!dragging) return;
-    var dx = e.clientX - dragStart.x;
-    var dy = e.clientY - dragStart.y;
-    state.camRotY += dx * 0.007;
-    state.camRotX += dy * 0.007;
-    state.camRotX = Math.max(-1.3, Math.min(1.3, state.camRotX));
-    dragStart = { x: e.clientX, y: e.clientY };
-  });
-  window.addEventListener('mouseup', function(){ dragging = false; });
-  canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
-  canvas.addEventListener('wheel', function(e){
-    e.preventDefault();
-    var d = e.deltaY > 0 ? 0.92 : 1.08;
-    state.camTargetZoom = Math.max(0.5, Math.min(2.6, state.camTargetZoom * d));
-  }, { passive: false });
+canvas.addEventListener('mousedown', function(e){
+  dragging = true;
+  dragStart = { x: e.clientX, y: e.clientY };
+  e.preventDefault();
+});
+window.addEventListener('mousemove', function(e){
+  if(!dragging) return;
+  var dx = e.clientX - dragStart.x;
+  var dy = e.clientY - dragStart.y;
+  state.camRotY += dx * 0.007;
+  state.camRotX += dy * 0.007;
+  state.camRotX = Math.max(-1.3, Math.min(1.3, state.camRotX));
+  dragStart = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('mouseup', function(){ dragging = false; });
+canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+canvas.addEventListener('wheel', function(e){
+  e.preventDefault();
+  var d = e.deltaY > 0 ? 0.92 : 1.08;
+  state.camTargetZoom = Math.max(0.5, Math.min(2.6, state.camTargetZoom * d));
+}, { passive: false });
 
-  var touchMode = null, touchStart = null, lastPinch = 0;
-  canvas.addEventListener('touchstart', function(e){
-    if(e.touches.length === 1){ touchMode = 'rotate'; touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }
-    else if(e.touches.length === 2){
-      touchMode = 'pinch';
-      var dx = e.touches[0].clientX - e.touches[1].clientX;
-      var dy = e.touches[0].clientY - e.touches[1].clientY;
-      lastPinch = Math.hypot(dx, dy);
-    }
-    e.preventDefault();
-  }, { passive: false });
-  canvas.addEventListener('touchmove', function(e){
-    if(touchMode === 'rotate' && e.touches.length === 1){
-      var dx = e.touches[0].clientX - touchStart.x;
-      var dy = e.touches[0].clientY - touchStart.y;
-      state.camRotY += dx * 0.008;
-      state.camRotX += dy * 0.008;
-      state.camRotX = Math.max(-1.3, Math.min(1.3, state.camRotX));
-      touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    } else if(touchMode === 'pinch' && e.touches.length === 2){
-      var dx2 = e.touches[0].clientX - e.touches[1].clientX;
-      var dy2 = e.touches[0].clientY - e.touches[1].clientY;
-      var dist = Math.hypot(dx2, dy2);
-      state.camTargetZoom = Math.max(0.5, Math.min(2.6, state.camTargetZoom * (dist / lastPinch)));
-      lastPinch = dist;
-    }
-    e.preventDefault();
-  }, { passive: false });
-  canvas.addEventListener('touchend', function(){ touchMode = null; });
-}
+var touchMode = null, touchStart = null, lastPinch = 0;
+canvas.addEventListener('touchstart', function(e){
+  if(e.touches.length === 1){ touchMode = 'rotate'; touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }
+  else if(e.touches.length === 2){
+    touchMode = 'pinch';
+    var dx = e.touches[0].clientX - e.touches[1].clientX;
+    var dy = e.touches[0].clientY - e.touches[1].clientY;
+    lastPinch = Math.hypot(dx, dy);
+  }
+  e.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchmove', function(e){
+  if(touchMode === 'rotate' && e.touches.length === 1){
+    var dx = e.touches[0].clientX - touchStart.x;
+    var dy = e.touches[0].clientY - touchStart.y;
+    state.camRotY += dx * 0.008;
+    state.camRotX += dy * 0.008;
+    state.camRotX = Math.max(-1.3, Math.min(1.3, state.camRotX));
+    touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  } else if(touchMode === 'pinch' && e.touches.length === 2){
+    var dx2 = e.touches[0].clientX - e.touches[1].clientX;
+    var dy2 = e.touches[0].clientY - e.touches[1].clientY;
+    var dist = Math.hypot(dx2, dy2);
+    state.camTargetZoom = Math.max(0.5, Math.min(2.6, state.camTargetZoom * (dist / lastPinch)));
+    lastPinch = dist;
+  }
+  e.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchend', function(){ touchMode = null; });
 
 /* ============================================================
    RENDER LOOP — auto-running
    ============================================================ */
 var lastFrameTime = 0;
-
 function renderLoop(now){
   requestAnimationFrame(renderLoop);
-
   var delta = (now - lastFrameTime) / 1000;
   if(delta > 0.25) delta = 0.25;
   lastFrameTime = now;
-
-  state.time += delta * state.timeScale;
-
-  // Auto-orbit — camera selalu bergerak lembut
+  state.time += delta;
   state.camRotY += 0.003;
-
-  // Smooth zoom
   state.camZoom += (state.camTargetZoom - state.camZoom) * 0.14;
-
-  // Update FPS
-  updateFPS(now);
-
-  // Render
   renderFrame(now);
 }
 
+function setupQuadAttrib(prog){
+  var aPos = gl.getAttribLocation(prog, 'a_pos');
+  if(aPos < 0) return false;
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+  return true;
+}
+
 function renderFrame(now){
-  if(!webglReady || !progMain) return;
   var rot = buildRotMatrix(state.camRotX, state.camRotY);
-  var q = PRESETS[state.preset];
 
   if(useFBOBloom && fboMain){
     gl.bindFramebuffer(gl.FRAMEBUFFER, fboMain.fbo);
@@ -869,8 +593,8 @@ function renderFrame(now){
   gl.uniform1f(U.u_time, state.time);
   gl.uniformMatrix3fv(U.u_rot, false, rot);
   gl.uniform1f(U.u_zoom, state.camZoom);
-  gl.uniform1i(U.u_steps, q.steps);
-  gl.uniform1i(U.u_octaves, q.octaves);
+  gl.uniform1i(U.u_steps, state.steps);
+  gl.uniform1i(U.u_octaves, state.octaves);
   gl.uniform1f(U.u_camDist, state.camDist);
   gl.uniform1f(U.u_rs, state.rs);
   gl.uniform1f(U.u_spin, state.spin);
@@ -935,162 +659,21 @@ function renderFrame(now){
     gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
     gl.uniform1i(gl.getUniformLocation(progComposite, 'u_bloom'), 1);
     gl.uniform2f(gl.getUniformLocation(progComposite, 'u_res'), offW, offH);
-    gl.uniform1f(gl.getUniformLocation(progComposite, 'u_bloomStrength'), 0.75);
+    gl.uniform1f(gl.getUniformLocation(progComposite, 'u_bloomStrength'), 0.85);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 }
 
 /* ============================================================
-   FPS DISPLAY — satu-satunya info yang selalu terlihat
+   INIT — auto-run
    ============================================================ */
-var fpsEl = $('#fpsNum');
-function updateFPS(now){
-  state.frameTimes.push(now);
-  while(state.frameTimes.length && state.frameTimes[0] < now - 1000) state.frameTimes.shift();
-  var fps = state.frameTimes.length;
-  if(fps !== state.fps){
-    state.fps = fps;
-    if(fpsEl){
-      fpsEl.textContent = fps;
-      fpsEl.className = 'fps-num ' + (fps >= 30 ? 'good' : fps >= 15 ? 'mid' : 'bad');
-    }
-  }
-}
-
-/* ============================================================
-   PANEL CONTROLS
-   ============================================================ */
-function bindPanel(){
-  var panel = $('#ctrlPanel');
-  var toggle = $('#panelToggle');
-  var closeX = $('#panelClose');
-  if(toggle) toggle.addEventListener('click', function(){ panel.classList.toggle('open'); });
-  if(closeX) closeX.addEventListener('click', function(){ panel.classList.remove('open'); });
-
-  // quality
-  $$('#qualityGrid [data-preset]').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      $$('#qualityGrid [data-preset]').forEach(function(b){ b.classList.remove('active'); });
-      btn.classList.add('active');
-      state.preset = btn.dataset.preset;
-      state.renderScale = PRESETS[state.preset].renderScale;
-      computeRenderSize();
-      var pb = $('#presetBadge'); if(pb) pb.textContent = state.preset.toUpperCase();
-      var pi = $('#presetInfo');
-      if(pi){
-        var q = PRESETS[state.preset];
-        pi.textContent = q.steps + ' steps · ' + q.octaves + ' octaves · ' + Math.round(q.renderScale*100) + '% res';
-      }
-    });
-  });
-
-  // sliders
-  bindRange('rsRange', 'valRs', function(v){ state.rs = v; }, 2);
-  bindRange('spinRange', 'valSpin', function(v){ state.spin = v; }, 2);
-  bindRange('lensingRange', 'valLensing', function(v){ state.lensing = v; }, 2);
-  bindRange('diskDensityRange', 'valDiskDensity', function(v){ state.diskDensity = v; }, 2);
-  bindRange('diskTempRange', 'valDiskTemp', function(v){ state.diskTemp = v; }, 2);
-  bindRange('plasmaRange', 'valPlasma', function(v){ state.plasmaBright = v; }, 2);
-
-  // switches
-  bindSwitch('swStars', function(on){ state.stars = on ? 1 : 0; });
-  bindSwitch('swLensFlare', function(on){ state.lensFlare = on ? 1 : 0; });
-  bindSwitch('swVolumetric', function(on){ state.volumetric = on ? 1 : 0; });
-  bindSwitch('swPhotonRing', function(on){ state.photonRing = on ? 1 : 0; });
-  bindSwitch('swNebula', function(on){ state.nebula = on ? 1 : 0; });
-  bindSwitch('swShadow', function(on){ state.shadowRays = on ? 1 : 0; });
-  bindSwitch('swChromatic', function(on){ state.chromatic = on ? 1 : 0; });
-
-  // scenario
-  var sel = $('#scenarioSelect');
-  if(sel){
-    sel.innerHTML = Object.keys(SCENARIOS).map(function(k){
-      return '<option value="' + k + '">' + SCENARIOS[k].name + '</option>';
-    }).join('');
-    sel.value = 'stellar';
-    sel.addEventListener('change', function(e){
-      var s = SCENARIOS[e.target.value];
-      if(!s) return;
-      Object.keys(s.params).forEach(function(k){ state[k] = s.params[k]; });
-      state.camDist = s.camDist;
-      state.camZoom = s.camZoom;
-      state.camTargetZoom = s.camZoom;
-      // sync sliders
-      [['rsRange','valRs',state.rs],['spinRange','valSpin',state.spin],['lensingRange','valLensing',state.lensing],
-       ['diskDensityRange','valDiskDensity',state.diskDensity],['diskTempRange','valDiskTemp',state.diskTemp],
-       ['plasmaRange','valPlasma',state.plasmaBright]
-      ].forEach(function(tuple){
-        var r = $('#' + tuple[0]); var v = $('#' + tuple[1]);
-        if(r) r.value = tuple[2];
-        if(v) v.textContent = Number(tuple[2]).toFixed(2);
-      });
-    });
-  }
-
-  // init preset info
-  var pi = $('#presetInfo');
-  if(pi){
-    var q = PRESETS[state.preset];
-    pi.textContent = q.steps + ' steps · ' + q.octaves + ' octaves · ' + Math.round(q.renderScale*100) + '% res';
-  }
-}
-
-function bindRange(rangeId, valId, setter, dp){
-  var r = $('#' + rangeId);
-  var v = $('#' + valId);
-  if(!r || !v) return;
-  var update = function(){
-    var val = parseFloat(r.value);
-    setter(val);
-    v.textContent = val.toFixed(dp);
-  };
-  r.addEventListener('input', update);
-  var init = parseFloat(r.value);
-  if(!isNaN(init)){ setter(init); v.textContent = init.toFixed(dp); }
-}
-
-function bindSwitch(id, cb){
-  var sw = $('#' + id);
-  if(!sw) return;
-  sw.addEventListener('click', function(e){
-    e.target.classList.toggle('on');
-    cb(e.target.classList.contains('on'));
-  });
-}
-
-/* ============================================================
-   INIT — auto-launch, langsung jalan
-   ============================================================ */
-function init(){
-  try {
-    resize();
-    bindInput();
-    bindPanel();
-
-    window.addEventListener('resize', function(){ try { resize(); } catch(e){} });
-    window.addEventListener('orientationchange', function(){ setTimeout(resize, 100); });
-
-    if(canvas && webglReady){
-      canvas.addEventListener('webglcontextlost', function(e){
-        e.preventDefault();
-        console.error('[NOXIRA] WebGL context lost');
-      }, false);
-      canvas.addEventListener('webglcontextrestored', function(){ location.reload(); }, false);
-    }
-
-    // AUTO-START — langsung jalan, tanpa tombol
-    lastFrameTime = performance.now();
-    requestAnimationFrame(renderLoop);
-  } catch(e){
-    console.error('[NOXIRA] Init failed:', e);
-  }
-}
-
-if(document.readyState === 'loading'){
-  document.addEventListener('DOMContentLoaded', init);
-} else {
-  init();
-}
+resize();
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function(){ setTimeout(resize, 100); });
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); }, false);
+canvas.addEventListener('webglcontextrestored', function(){ location.reload(); }, false);
+lastFrameTime = performance.now();
+requestAnimationFrame(renderLoop);
 
 })();
 </script>
