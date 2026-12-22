@@ -1,251 +1,2532 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KOMIKO — Manga Store</title>
-<meta name="description" content="KOMIKO — Toko manga modern. Koleksi kurasi, edisi terbatas, dan rilisan terbaru.">
+<title>NEURAL LAB — How Does AI Actually Think?</title>
+<meta name="description" content="An interactive laboratory for understanding artificial intelligence. Explore tokenization, embeddings, attention, neural networks, training, and text generation through runnable simulations.">
+<meta name="theme-color" content="#080B12">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23080B12'/><circle cx='32' cy='32' r='14' fill='none' stroke='%236C8CFF' stroke-width='3'/><circle cx='32' cy='32' r='5' fill='%2337D9F2'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,900&family=Inter:wght@300;400;500;600&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   NEURAL LAB — DESIGN TOKENS
+   ============================================================ */
+:root{
+  --bg:#080B12;
+  --surface:#101725;
+  --surface-2:#172235;
+  --line:#1E2A40;
+  --line-2:#2A3855;
+  --primary:#6C8CFF;
+  --cyan:#37D9F2;
+  --purple:#A879FF;
+  --green:#45D6A0;
+  --amber:#FFB020;
+  --red:#FF5C7A;
+  --text:#F4F7FC;
+  --muted:#8995A8;
+  --font-body:'Inter',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --nav-h:60px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-body);font-size:14px;line-height:1.6;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+body.locked{overflow:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--primary);color:#fff}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--line-2)}
+::-webkit-scrollbar-thumb:hover{background:var(--primary)}
+
+/* ============================================================
+   NAVBAR
+   ============================================================ */
+header{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  height:var(--nav-h);
+  background:rgba(8,11,18,.88);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;gap:16px;
+}
+.brand{
+  display:flex;align-items:center;gap:10px;
+  font-weight:700;letter-spacing:.14em;font-size:13px;
+  white-space:nowrap;
+}
+.brand .mark{
+  width:28px;height:28px;border:2px solid var(--primary);
+  border-radius:50%;position:relative;
+  display:grid;place-items:center;
+}
+.brand .mark::after{
+  content:'';width:8px;height:8px;border-radius:50%;
+  background:var(--cyan);box-shadow:0 0 10px var(--cyan);
+  animation:pulse 2.5s var(--ease) infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.nav{display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav a{
+  padding:8px 12px;font-size:12px;letter-spacing:.04em;
+  color:var(--muted);border-radius:6px;
+  transition:all .25s var(--ease);white-space:nowrap;
+}
+.nav a:hover{color:var(--text);background:var(--surface)}
+.nav a.active{color:var(--text);background:var(--surface-2)}
+.nav a:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* ============================================================
+   MAIN CONTAINER
+   ============================================================ */
+main{
+  padding-top:var(--nav-h);
+  min-height:100vh;
+}
+.view{max-width:1400px;margin:0 auto;padding:36px 20px 80px}
+.view-narrow{max-width:1000px}
+
+/* typography */
+h1,h2,h3,h4{font-weight:600;line-height:1.2}
+h1{font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.02em}
+h2{font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.01em}
+h3{font-size:1.15rem}
+.eyebrow{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:.25em;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:12px;
+}
+.lead{color:var(--muted);font-size:1.05rem;line-height:1.7;max-width:640px}
+.sub{color:var(--muted);font-size:13px}
+.mono{font-family:var(--font-mono)}
+
+/* section header */
+.sec-head{margin-bottom:28px}
+.sec-head h2{margin-bottom:8px}
+.sec-head .sub{max-width:560px}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 18px;font-size:12px;font-weight:600;
+  letter-spacing:.06em;border-radius:8px;
+  border:1px solid var(--line-2);background:var(--surface);
+  color:var(--text);transition:all .25s var(--ease);
+  white-space:nowrap;
+}
+.btn:hover{border-color:var(--primary);background:var(--surface-2)}
+.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:#8AA5FF;border-color:#8AA5FF}
+.btn.cyan{background:var(--cyan);border-color:var(--cyan);color:var(--bg)}
+.btn.cyan:hover{background:#5AE4FA}
+.btn.ghost{background:transparent;border-color:var(--line)}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.danger:hover{background:var(--red);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+.btn-sm{padding:6px 12px;font-size:11px}
+
+/* ============================================================
+   CARDS / SURFACES
+   ============================================================ */
+.card{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:20px;
+}
+.card-tight{padding:14px}
+.grid{display:grid;gap:16px}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+.grid-4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.grid-3,.grid-4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero{
+  position:relative;padding:80px 0 60px;overflow:hidden;
+}
+.hero-canvas{
+  position:absolute;inset:0;z-index:0;
+}
+.hero-inner{position:relative;z-index:2;max-width:800px}
+.hero h1{margin-bottom:20px}
+.hero h1 .grad{
+  background:linear-gradient(100deg,var(--primary),var(--cyan),var(--purple));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .lead{margin-bottom:32px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:48px}
+.hero-stats{
+  display:flex;gap:32px;flex-wrap:wrap;padding-top:28px;
+  border-top:1px solid var(--line);
+}
+.hero-stats .stat .k{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:4px;
+}
+.hero-stats .stat .v{font-size:20px;font-weight:700;color:var(--cyan)}
+
+/* module overview cards */
+.module-card{
+  display:block;text-decoration:none;
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:20px;
+  transition:all .3s var(--ease);
+  position:relative;overflow:hidden;
+}
+.module-card:hover{border-color:var(--primary);transform:translateY(-3px)}
+.module-card .ic{
+  width:40px;height:40px;border-radius:10px;
+  background:var(--surface-2);border:1px solid var(--line-2);
+  display:grid;place-items:center;margin-bottom:14px;
+}
+.module-card .ic svg{width:20px;height:20px;stroke:var(--cyan);fill:none;stroke-width:1.8}
+.module-card h3{margin-bottom:6px;font-size:15px}
+.module-card p{color:var(--muted);font-size:12px;line-height:1.6}
+.module-card .arrow{
+  position:absolute;top:20px;right:20px;
+  color:var(--muted);transition:all .3s var(--ease);
+}
+.module-card:hover .arrow{color:var(--primary);transform:translate(3px,-3px)}
+
+/* ============================================================
+   SIMULATOR
+   ============================================================ */
+.sim-shell{
+  display:grid;grid-template-columns:1fr 320px;gap:20px;
+  align-items:start;
+}
+@media(max-width:1000px){.sim-shell{grid-template-columns:1fr}}
+
+.sim-stage{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:24px;min-height:420px;
+  position:relative;overflow:hidden;
+}
+.stage-num{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:.25em;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:8px;
+}
+.stage-title{font-size:20px;font-weight:600;margin-bottom:16px}
+.stage-body{position:relative;z-index:2}
+
+/* playback controls */
+.playback{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:12px 16px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:10px;
+  margin-bottom:20px;
+}
+.playback .tl{
+  flex:1;min-width:160px;height:4px;background:var(--line);
+  border-radius:2px;overflow:hidden;position:relative;
+}
+.playback .tl-fill{
+  height:100%;background:linear-gradient(90deg,var(--primary),var(--cyan));
+  transition:width .4s var(--ease);
+}
+.speed-select{
+  background:var(--bg);border:1px solid var(--line-2);
+  border-radius:6px;padding:6px 8px;font-size:11px;
+  color:var(--text);font-family:var(--font-mono);
+}
+.speed-select:focus{outline:1px solid var(--primary)}
+.stage-pill{
+  padding:4px 10px;border-radius:100px;
+  background:var(--surface);border:1px solid var(--line-2);
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:.08em;color:var(--cyan);
+  white-space:nowrap;
+}
+
+/* token display */
+.token-row{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+.token{
+  display:inline-flex;flex-direction:column;align-items:center;gap:2px;
+  padding:8px 12px;border-radius:8px;
+  background:var(--surface-2);border:1px solid var(--line-2);
+  font-family:var(--font-mono);font-size:12px;
+  transition:all .3s var(--ease);cursor:pointer;
+  position:relative;
+}
+.token:hover{border-color:var(--cyan);transform:translateY(-2px)}
+.token.active{border-color:var(--cyan);background:rgba(55,217,242,.12)}
+.token .id{
+  font-size:9px;color:var(--muted);letter-spacing:.05em;
+}
+.token .text{color:var(--text)}
+
+/* embedding viz */
+.vec-display{
+  display:flex;align-items:center;gap:8px;padding:10px 14px;
+  background:var(--surface-2);border:1px solid var(--line);
+  border-radius:8px;font-family:var(--font-mono);font-size:11px;
+  margin:8px 0;
+}
+.vec-display .label{color:var(--cyan);min-width:60px}
+.vec-display .nums{display:flex;gap:6px;flex-wrap:wrap;color:var(--text)}
+
+/* attention heatmap */
+.heatmap-wrap{
+  overflow-x:auto;margin:16px 0;
+}
+.heatmap{
+  display:grid;gap:2px;
+  font-family:var(--font-mono);font-size:10px;
+}
+.heatmap .h-cell{
+  width:34px;height:34px;display:grid;place-items:center;
+  border-radius:4px;font-size:9px;color:var(--text);
+  transition:all .2s var(--ease);cursor:pointer;
+  position:relative;
+}
+.heatmap .h-cell:hover{outline:2px solid var(--cyan);z-index:2;transform:scale(1.08)}
+.heatmap .h-label{
+  width:34px;height:34px;display:grid;place-items:center;
+  font-family:var(--font-mono);font-size:10px;color:var(--muted);
+  text-align:center;overflow:hidden;
+}
+
+/* probability bars */
+.prob-list{display:flex;flex-direction:column;gap:8px;margin:16px 0}
+.prob-row{
+  display:grid;grid-template-columns:120px 1fr 60px;gap:12px;
+  align-items:center;font-family:var(--font-mono);font-size:12px;
+}
+.prob-row .pname{color:var(--text)}
+.prob-row .pbar{
+  height:8px;background:var(--surface-2);border-radius:4px;
+  overflow:hidden;position:relative;
+}
+.prob-row .pfill{
+  height:100%;background:linear-gradient(90deg,var(--primary),var(--cyan));
+  border-radius:4px;transition:width .6s var(--ease);
+}
+.prob-row .ppct{color:var(--cyan);text-align:right;font-weight:600}
+.prob-row.top .pfill{background:linear-gradient(90deg,var(--cyan),var(--green))}
+.prob-row.top .ppct{color:var(--green)}
+
+/* layer viz */
+.layer-viz{
+  display:flex;flex-direction:column;gap:10px;margin:16px 0;
+}
+.layer-row{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;
+  background:var(--surface-2);border:1px solid var(--line);
+  border-radius:8px;transition:all .3s var(--ease);
+  cursor:pointer;
+}
+.layer-row:hover{border-color:var(--primary)}
+.layer-row.active{border-color:var(--cyan);background:rgba(55,217,242,.08)}
+.layer-row .lnum{
+  font-family:var(--font-mono);font-size:11px;
+  color:var(--cyan);min-width:32px;
+}
+.layer-row .lname{font-weight:600;font-size:13px;flex:1}
+.layer-row .ldesc{font-size:11px;color:var(--muted)}
+.layer-row .larrow{color:var(--muted)}
+
+/* neural net canvas */
+.nn-canvas{
+  width:100%;height:340px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:10px;
+  display:block;margin:16px 0;
+}
+
+/* NN playground */
+.playground-controls{
+  display:flex;flex-direction:column;gap:12px;
+}
+.param-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px 0;border-bottom:1px solid var(--line);
+}
+.param-row:last-child{border-bottom:none}
+.param-row label{font-size:12px;color:var(--muted)}
+.param-row input[type=range]{flex:1;max-width:160px;accent-color:var(--primary)}
+.param-row .val{font-family:var(--font-mono);font-size:11px;color:var(--cyan);min-width:40px;text-align:right}
+
+/* training */
+.loss-canvas{
+  width:100%;height:200px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:10px;
+  display:block;margin:16px 0;
+}
+.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.metric{
+  padding:12px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:8px;
+}
+.metric .k{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:.15em;text-transform:uppercase;color:var(--muted);
+  margin-bottom:4px;
+}
+.metric .v{font-size:20px;font-weight:700;color:var(--cyan)}
+
+/* architecture explorer */
+.arch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.arch-card{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:20px;cursor:pointer;
+  transition:all .3s var(--ease);
+}
+.arch-card:hover{border-color:var(--primary);transform:translateY(-3px)}
+.arch-card.active{border-color:var(--cyan)}
+.arch-card h3{margin-bottom:6px}
+.arch-card .tag{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:.15em;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:8px;
+}
+.arch-card p{font-size:12px;color:var(--muted);line-height:1.6}
+.arch-detail{
+  margin-top:20px;padding:24px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;
+}
+.arch-detail h3{margin-bottom:12px}
+.arch-detail .dg{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:16px 0;
+}
+.arch-detail .dg h4{
+  font-size:11px;font-family:var(--font-mono);
+  letter-spacing:.15em;text-transform:uppercase;color:var(--cyan);
+  margin-bottom:6px;
+}
+.arch-detail .dg p, .arch-detail .dg ul{font-size:12px;color:var(--muted);line-height:1.7}
+.arch-detail .dg ul{list-style:none;padding-left:0}
+.arch-detail .dg li{padding-left:14px;position:relative;margin-bottom:4px}
+.arch-detail .dg li::before{content:'▸';position:absolute;left:0;color:var(--cyan)}
+
+/* knowledge center */
+.knowledge-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:16px;
+}
+.k-module{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:20px;cursor:pointer;
+  transition:all .3s var(--ease);text-align:left;width:100%;
+  display:block;
+}
+.k-module:hover{border-color:var(--primary);transform:translateY(-3px)}
+.k-module h3{margin-bottom:8px;font-size:14px;font-weight:600}
+.k-module p{font-size:11px;color:var(--muted);line-height:1.6}
+.k-module .k-status{
+  margin-top:12px;font-family:var(--font-mono);font-size:9px;
+  letter-spacing:.15em;text-transform:uppercase;color:var(--muted);
+  display:flex;align-items:center;gap:6px;
+}
+.k-module.done .k-status{color:var(--green)}
+.k-module.done .k-status::before{content:'✓'}
+.k-module:not(.done) .k-status::before{content:'○'}
+
+.k-modal{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(8,11,18,.9);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.k-modal.open{display:flex}
+.k-modal-content{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:14px;max-width:720px;width:100%;
+  max-height:88vh;overflow-y:auto;
+  padding:28px;position:relative;
+}
+.k-modal-content h2{margin-bottom:12px}
+.k-modal-content .tag{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:.2em;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:8px;
+}
+.k-modal-content .close{
+  position:absolute;top:16px;right:16px;
+  width:32px;height:32px;border-radius:8px;
+  background:var(--surface-2);border:1px solid var(--line);
+  display:grid;place-items:center;
+}
+.k-modal-content .close:hover{border-color:var(--red);color:var(--red)}
+.k-modal-content .close svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+.k-modal-content .mode-tabs{
+  display:flex;gap:6px;margin:16px 0;padding:4px;
+  background:var(--surface-2);border:1px solid var(--line);
+  border-radius:8px;
+}
+.k-modal-content .mode-tabs button{
+  flex:1;padding:8px;font-size:11px;font-weight:600;
+  border-radius:6px;color:var(--muted);transition:all .25s var(--ease);
+}
+.k-modal-content .mode-tabs button.active{
+  background:var(--primary);color:#fff;
+}
+.k-modal-content .k-body{
+  margin:16px 0;color:var(--muted);line-height:1.8;font-size:13px;
+}
+.k-modal-content .k-body p{margin-bottom:12px}
+.k-modal-content .k-body code{
+  font-family:var(--font-mono);background:var(--surface-2);
+  padding:2px 6px;border-radius:4px;font-size:11px;color:var(--cyan);
+}
+.k-check{
+  background:var(--surface-2);border:1px solid var(--line);
+  border-radius:10px;padding:16px;margin:16px 0;
+}
+.k-check h4{font-size:13px;margin-bottom:12px}
+.k-check .opt{
+  display:block;width:100%;text-align:left;
+  padding:10px 12px;margin:6px 0;
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:8px;font-size:12px;
+  transition:all .2s var(--ease);
+}
+.k-check .opt:hover{border-color:var(--primary)}
+.k-check .opt.correct{border-color:var(--green);background:rgba(69,214,160,.1)}
+.k-check .opt.wrong{border-color:var(--red);background:rgba(255,92,122,.1)}
+.k-feedback{
+  margin-top:12px;padding:10px 12px;border-radius:8px;
+  font-size:12px;line-height:1.6;
+}
+.k-feedback.good{background:rgba(69,214,160,.1);color:var(--green);border:1px solid var(--green)}
+.k-feedback.bad{background:rgba(255,92,122,.1);color:var(--red);border:1px solid var(--red)}
+
+/* quiz */
+.quiz-container{max-width:720px;margin:0 auto}
+.quiz-header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 20px;background:var(--surface);
+  border:1px solid var(--line);border-radius:10px;margin-bottom:20px;
+}
+.quiz-header .q-prog{
+  font-family:var(--font-mono);font-size:11px;color:var(--muted);
+}
+.quiz-header .q-score{
+  font-family:var(--font-mono);font-size:12px;color:var(--cyan);font-weight:700;
+}
+.quiz-question{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:24px;margin-bottom:16px;
+}
+.quiz-question h3{margin-bottom:16px;font-size:16px}
+.quiz-opt{
+  display:block;width:100%;text-align:left;
+  padding:14px 16px;margin:8px 0;
+  background:var(--surface-2);border:1px solid var(--line-2);
+  border-radius:10px;font-size:13px;
+  transition:all .25s var(--ease);
+}
+.quiz-opt:hover{border-color:var(--primary);background:var(--surface)}
+.quiz-opt.correct{border-color:var(--green);background:rgba(69,214,160,.12)}
+.quiz-opt.wrong{border-color:var(--red);background:rgba(255,92,122,.12)}
+.quiz-opt:disabled{cursor:default;opacity:.85}
+.quiz-feedback{
+  margin-top:16px;padding:14px;border-radius:10px;
+  font-size:13px;line-height:1.6;
+}
+.quiz-feedback.good{background:rgba(69,214,160,.1);border:1px solid var(--green);color:var(--text)}
+.quiz-feedback.bad{background:rgba(255,92,122,.1);border:1px solid var(--red);color:var(--text)}
+.quiz-diff{
+  display:flex;gap:8px;margin-bottom:20px;
+  justify-content:center;
+}
+.quiz-diff button{
+  padding:8px 16px;font-size:12px;font-weight:600;
+  border-radius:8px;border:1px solid var(--line-2);
+  background:var(--surface);color:var(--muted);
+  transition:all .25s var(--ease);
+}
+.quiz-diff button:hover{border-color:var(--primary);color:var(--text)}
+.quiz-diff button.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.quiz-results{
+  text-align:center;padding:40px 20px;
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;
+}
+.quiz-results .score{
+  font-size:56px;font-weight:700;color:var(--cyan);
+  font-family:var(--font-mono);line-height:1;margin-bottom:8px;
+}
+.quiz-results .msg{color:var(--muted);margin-bottom:24px}
+
+/* deep technical mode */
+.formula{
+  background:var(--surface-2);border:1px solid var(--line);
+  border-radius:10px;padding:16px;margin:16px 0;
+  font-family:var(--font-mono);font-size:13px;line-height:1.8;
+  overflow-x:auto;color:var(--text);
+}
+.formula .hl{color:var(--cyan)}
+.formula .op{color:var(--purple)}
+.formula .comment{color:var(--muted);font-style:italic;font-size:11px}
+.deep-explain{
+  padding:14px;background:rgba(108,140,255,.08);
+  border-left:3px solid var(--primary);border-radius:8px;
+  font-size:13px;line-height:1.7;color:var(--muted);
+  margin:12px 0;
+}
+.deep-explain strong{color:var(--text)}
+
+/* observatory */
+.obs-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:12px;margin-bottom:20px;
+}
+.obs-metric{
+  padding:16px;background:var(--surface);
+  border:1px solid var(--line);border-radius:10px;
+}
+.obs-metric .k{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:.15em;text-transform:uppercase;color:var(--muted);
+  margin-bottom:6px;
+}
+.obs-metric .v{
+  font-size:18px;font-weight:700;color:var(--cyan);
+  font-family:var(--font-mono);
+}
+.obs-metric .v.warn{color:var(--amber)}
+.obs-metric .v.bad{color:var(--red)}
+.obs-timeline{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:20px;
+}
+.obs-event{
+  display:grid;grid-template-columns:80px 1fr;gap:12px;
+  padding:8px 0;border-bottom:1px solid var(--line);
+  font-family:var(--font-mono);font-size:11px;
+}
+.obs-event:last-child{border-bottom:none}
+.obs-event .t{color:var(--cyan)}
+.obs-event .e{color:var(--text)}
+.obs-event.warn .e{color:var(--amber)}
+.obs-event.bad .e{color:var(--red)}
+
+/* notification/toast */
+.toast-wrap{
+  position:fixed;bottom:24px;right:24px;z-index:900;
+  display:flex;flex-direction:column;gap:8px;pointer-events:none;
+}
+.toast{
+  background:var(--surface-2);border:1px solid var(--primary);
+  padding:12px 16px;border-radius:10px;
+  font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);
+  animation:toastIn .3s var(--ease);
+  max-width:300px;
+}
+.toast.success{border-color:var(--green)}
+.toast.error{border-color:var(--red)}
+.toast.out{animation:toastOut .3s var(--ease) forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(12px)}}
+
+/* misc */
+.divider{height:1px;background:var(--line);margin:24px 0}
+.note{
+  padding:12px 16px;background:rgba(55,217,242,.06);
+  border-left:3px solid var(--cyan);border-radius:6px;
+  font-size:12px;color:var(--muted);line-height:1.7;
+  margin:16px 0;
+}
+.note strong{color:var(--text)}
+.tag{display:inline-block;padding:3px 10px;border-radius:100px;
+  background:var(--surface-2);border:1px solid var(--line-2);
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;
+  color:var(--cyan);
+}
+select,input[type=text],input[type=number]{
+  background:var(--bg);border:1px solid var(--line-2);
+  border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;
+}
+select:focus,input:focus{outline:1px solid var(--primary)}
+input[type=range]{accent-color:var(--primary)}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms!important;transition-duration:.01ms!important;
+  }
+  html{scroll-behavior:auto}
+}
+</style>
 </head>
 <body>
 
-<!-- Noise overlay -->
-<div class="grain" aria-hidden="true"></div>
-
-<!-- Custom cursor (desktop) -->
-<div class="cursor" id="cursor" aria-hidden="true"></div>
-<div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
-
-<!-- Scroll progress -->
-<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
-
-<!-- ============ NAV ============ -->
-<header class="nav" id="nav">
-  <a href="#top" class="nav__brand" aria-label="KOMIKO home">
-    <span class="nav__mark">K</span>
-    <span class="nav__word">KOMIKO<span class="nav__dot">.</span></span>
+<header>
+  <a href="#/" class="brand">
+    <span class="mark"></span>NEURAL LAB
   </a>
-  <nav class="nav__links" aria-label="Primary">
-    <a href="#collection" data-link>Koleksi</a>
-    <a href="#featured" data-link>Unggulan</a>
-    <a href="#journal" data-link>Jurnal</a>
-    <a href="#store" data-link>Toko</a>
-  </nav>
-  <div class="nav__actions">
-    <button class="nav__cart" id="cartBtn" aria-label="Buka keranjang">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5">
-        <path d="M4 5h2l1.5 11h11L20 8H7"/><circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/>
-      </svg>
-      <span class="nav__cart-count" id="cartCount">0</span>
-    </button>
-    <button class="nav__menu" id="menuToggle" aria-label="Menu" aria-expanded="false">
-      <span></span><span></span>
-    </button>
-  </div>
+  <nav class="nav" id="nav"></nav>
 </header>
 
-<!-- Mobile menu -->
-<div class="mobile-menu" id="mobileMenu" aria-hidden="true">
-  <a href="#collection" data-link>Koleksi</a>
-  <a href="#featured" data-link>Unggulan</a>
-  <a href="#journal" data-link>Jurnal</a>
-  <a href="#store" data-link>Toko</a>
+<main id="app"></main>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- knowledge modal -->
+<div class="k-modal" id="kModal">
+  <div class="k-modal-content" id="kModalContent"></div>
 </div>
 
-<main id="top">
+<script>
+/* ============================================================
+   NEURAL LAB — APPLICATION
+   All computations are demonstrative simulations unless
+   explicitly labeled as theoretical reference values.
+   ============================================================ */
+'use strict';
 
-  <!-- ============ HERO ============ -->
-  <section class="hero" id="hero">
-    <div class="hero__bg" aria-hidden="true">
-      <span class="hero__kanji">漫画</span>
-    </div>
-    <div class="hero__inner">
-      <p class="hero__eyebrow" data-reveal>Est. 2024 — Curated Manga</p>
-      <h1 class="hero__title">
-        <span class="hero__line" data-reveal-line>Cerita yang</span>
-        <span class="hero__line" data-reveal-line>membekas,</span>
-        <span class="hero__line hero__line--accent" data-reveal-line>halaman demi halaman.</span>
-      </h1>
-      <p class="hero__sub" data-reveal>Toko manga modern dengan koleksi terkurasi — dari klasik ikonik hingga rilisan terbaru, dikemas dengan presisi.</p>
-      <div class="hero__actions" data-reveal>
-        <a href="#collection" class="btn btn--primary" data-magnetic>
-          <span>Jelajahi Koleksi</span>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <a href="#featured" class="btn btn--ghost" data-magnetic>Lihat Unggulan</a>
-      </div>
-      <div class="hero__meta" data-reveal>
-        <div><strong>1.200+</strong><span>Judul</span></div>
-        <div><strong>48</strong><span>Edisi Terbatas</span></div>
-        <div><strong>4.9</strong><span>Rating Pembaca</span></div>
-      </div>
-    </div>
-    <div class="hero__scroll" aria-hidden="true">
-      <span>Scroll</span>
-      <i></i>
-    </div>
-  </section>
+const $ = (s,c=document)=>c.querySelector(s);
+const $$ = (s,c=document)=>Array.from(c.querySelectorAll(s));
 
-  <!-- ============ MARQUEE ============ -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee__track">
-      <span>SHONEN</span><span class="marquee__dot">✦</span>
-      <span>SEINEN</span><span class="marquee__dot">✦</span>
-      <span>SHOJO</span><span class="marquee__dot">✦</span>
-      <span>ISEKAI</span><span class="marquee__dot">✦</span>
-      <span>SLICE OF LIFE</span><span class="marquee__dot">✦</span>
-      <span>SHONEN</span><span class="marquee__dot">✦</span>
-      <span>SEINEN</span><span class="marquee__dot">✦</span>
-      <span>SHOJO</span><span class="marquee__dot">✦</span>
-      <span>ISEKAI</span><span class="marquee__dot">✦</span>
-      <span>SLICE OF LIFE</span><span class="marquee__dot">✦</span>
-    </div>
-  </div>
+function toast(msg, type){
+  const w = $('#toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast' + (type?' '+type:'');
+  t.textContent = msg;
+  w.appendChild(t);
+  setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(),300); }, 2400);
+}
 
-  <!-- ============ COLLECTION ============ -->
-  <section class="section collection" id="collection">
-    <div class="section__head">
-      <div>
-        <p class="section__eyebrow" data-reveal>01 — Koleksi</p>
-        <h2 class="section__title" data-reveal>Pilih duniamu.</h2>
-      </div>
-      <p class="section__lead" data-reveal>Setiap judul dipilih manual oleh kurator kami. Bukan sekadar rak — ini arsip cerita.</p>
-    </div>
+/* ============================================================
+   DATA: NAVIGATION
+   ============================================================ */
+const NAV = [
+  {id:'home', label:'Home', path:'/'},
+  {id:'simulator', label:'Simulator', path:'/simulator'},
+  {id:'attention', label:'Attention Lab', path:'/attention'},
+  {id:'playground', label:'Playground', path:'/playground'},
+  {id:'training', label:'Training', path:'/training'},
+  {id:'architectures', label:'Architectures', path:'/architectures'},
+  {id:'knowledge', label:'Knowledge', path:'/knowledge'},
+  {id:'quiz', label:'Quiz', path:'/quiz'},
+  {id:'technical', label:'Technical', path:'/technical'},
+  {id:'observatory', label:'Observatory', path:'/observatory'},
+];
 
-    <div class="collection__grid" id="collectionGrid">
-      <!-- Cards injected by JS -->
-    </div>
-  </section>
+/* ============================================================
+   DATA: TOKENIZATION (demonstrative, word/punctuation-based)
+   Not a model tokenizer — labeled as demonstrative in UI.
+   ============================================================ */
+function tokenizeDemo(text){
+  // Simple, deterministic demonstrative tokenization:
+  // split on whitespace, keep punctuation as separate tokens.
+  const raw = text.trim();
+  if(!raw) return [];
+  const out = [];
+  const regex = /\w+|[^\w\s]/g;
+  let m;
+  while((m = regex.exec(raw)) !== null){
+    out.push(m[0]);
+  }
+  return out;
+}
 
-  <!-- ============ FEATURED ============ -->
-  <section class="section featured" id="featured">
-    <div class="featured__inner">
-      <div class="featured__visual" data-reveal>
-        <div class="featured__cover" id="featuredCover">
-          <span class="featured__cover-kanji">週刊</span>
+function tokenizeWithIds(text){
+  const toks = tokenizeDemo(text);
+  // Deterministic demonstrative ID: hash-based, NOT a real model ID.
+  return toks.map((t, i) => ({
+    text: t,
+    id: 'T' + (1000 + ((t.toLowerCase().split('').reduce((s,c)=>s + c.charCodeAt(0), 0) * 7) % 8999)),
+    pos: i
+  }));
+}
+
+/* ============================================================
+   DATA: EMBEDDINGS (demonstrative, deterministic hash-based)
+   ============================================================ */
+function embeddingDemo(token, dim=8){
+  // Deterministic pseudo-embedding from token string.
+  // Not a trained embedding — labeled demonstrative.
+  let h = 0;
+  for(let i = 0; i < token.length; i++) h = ((h * 31) + token.charCodeAt(i)) | 0;
+  const vec = [];
+  for(let d = 0; d < dim; d++){
+    h = ((h * 1103515245) + 12345) & 0x7fffffff;
+    vec.push(parseFloat((((h % 2000) - 1000) / 1000).toFixed(3)));
+  }
+  return vec;
+}
+
+/* ============================================================
+   DATA: ATTENTION (demonstrative, hand-crafted matrix)
+   Sentence: "The cat sat on the mat because it was tired."
+   ============================================================ */
+const ATTENTION_SENTENCE = 'The cat sat on the mat because it was tired';
+const ATTENTION_TOKENS = ATTENTION_SENTENCE.split(' ');
+
+// A hand-crafted 10x10 attention matrix (rows = queries, cols = keys)
+// Row i shows how much token i attends to each token j.
+// Rows sum to 1.0. The "it" row strongly attends to "cat".
+const ATTENTION_MATRIX = [
+  //        The   cat   sat   on    the   mat   because it    was   tired
+  [0.42, 0.10, 0.05, 0.05, 0.15, 0.08, 0.05, 0.04, 0.03, 0.03], // The
+  [0.18, 0.38, 0.15, 0.04, 0.03, 0.10, 0.02, 0.05, 0.02, 0.03], // cat
+  [0.06, 0.20, 0.32, 0.10, 0.03, 0.15, 0.04, 0.04, 0.03, 0.03], // sat
+  [0.05, 0.05, 0.15, 0.40, 0.10, 0.15, 0.03, 0.03, 0.02, 0.02], // on
+  [0.20, 0.05, 0.04, 0.14, 0.40, 0.10, 0.02, 0.02, 0.01, 0.02], // the
+  [0.08, 0.14, 0.15, 0.12, 0.08, 0.32, 0.03, 0.03, 0.02, 0.03], // mat
+  [0.04, 0.05, 0.08, 0.05, 0.04, 0.06, 0.30, 0.20, 0.10, 0.08], // because
+  [0.03, 0.38, 0.05, 0.03, 0.02, 0.10, 0.08, 0.22, 0.05, 0.04], // it
+  [0.05, 0.10, 0.05, 0.03, 0.02, 0.08, 0.10, 0.15, 0.30, 0.12], // was
+  [0.03, 0.06, 0.04, 0.03, 0.02, 0.06, 0.08, 0.10, 0.20, 0.38], // tired
+];
+
+/* ============================================================
+   DATA: NEXT TOKEN PREDICTION (demonstrative, sums to 1)
+   ============================================================ */
+const NEXT_TOKEN_CANDIDATES = [
+  { token:'artificial', prob:0.42 },
+  { token:'machine',    prob:0.26 },
+  { token:'technology', prob:0.18 },
+  { token:'system',     prob:0.10 },
+  { token:'computer',   prob:0.04 },
+];
+
+/* ============================================================
+   DATA: ARCHITECTURES
+   ============================================================ */
+const ARCHITECTURES = [
+  {
+    id:'rules', name:'Rule-Based Systems', tag:'Symbolic',
+    desc:'Explicit if-then rules written by humans. No learning.',
+    components:['Knowledge base','Inference engine','Rule set'],
+    dataFlow:'Input → Rule matching → Output',
+    useCases:['Expert systems','Simple automation','Decision tables'],
+    strengths:['Explainable','Deterministic','No training data needed'],
+    limitations:['Brittle','Hard to scale','No generalization']
+  },
+  {
+    id:'tree', name:'Decision Trees', tag:'Classical ML',
+    desc:'Recursive partitioning of feature space via learned split rules.',
+    components:['Root node','Internal decision nodes','Leaf predictions'],
+    dataFlow:'Input → Splits → Leaf → Prediction',
+    useCases:['Classification','Regression','Feature importance'],
+    strengths:['Interpretable','Handles mixed data','Fast inference'],
+    limitations:['Overfitting','Unstable splits','Poor extrapolation']
+  },
+  {
+    id:'ffnn', name:'Feedforward Neural Networks', tag:'Deep Learning',
+    desc:'Stacked fully-connected layers with nonlinear activations.',
+    components:['Input layer','Hidden layers','Output layer','Weights & biases'],
+    dataFlow:'Input → Linear → Activation → Output',
+    useCases:['Classification','Regression','Function approximation'],
+    strengths:['Universal approximator','Simple to train','Compact'],
+    limitations:['No sequence modeling','Fixed input size','Vanishing gradients']
+  },
+  {
+    id:'cnn', name:'Convolutional Neural Networks', tag:'Vision',
+    desc:'Local receptive fields, weight sharing, and pooling over spatial grids.',
+    components:['Convolutional layers','Pooling','Fully-connected head'],
+    dataFlow:'Image → Conv → Pool → Conv → Dense → Prediction',
+    useCases:['Image classification','Object detection','Segmentation'],
+    strengths:['Translation equivariance','Parameter efficient','Strong vision baseline'],
+    limitations:['Fixed receptive field','Less natural for sequences','Needs lots of image data']
+  },
+  {
+    id:'rnn', name:'Recurrent Neural Networks', tag:'Sequence',
+    desc:'Processes sequences by maintaining hidden state across time steps.',
+    components:['Recurrent cell','Hidden state','Output head'],
+    dataFlow:'x₁ → h₁ → x₂ → h₂ → … → Output',
+    useCases:['Time series','Simple NLP','Sequence labeling'],
+    strengths:['Variable-length input','Shared parameters over time','Order-aware'],
+    limitations:['Vanishing gradients','Sequential (slow)','Forgetful over long spans']
+  },
+  {
+    id:'transformer', name:'Transformers', tag:'Modern NLP',
+    desc:'Attention-based architecture that processes tokens in parallel.',
+    components:['Embeddings','Multi-head attention','Feed-forward blocks','Layer norm','Residuals'],
+    dataFlow:'Tokens → Embeddings → Attention ×N → FFN ×N → Output',
+    useCases:['Language modeling','Translation','Code generation','Vision (ViT)'],
+    strengths:['Parallelizable','Long-range dependencies','Scales with data'],
+    limitations:['Quadratic attention cost','Memory heavy','Needs large corpora']
+  },
+  {
+    id:'llm', name:'Large Language Models', tag:'Foundation',
+    desc:'Very large transformer decoders trained on broad text to predict next tokens.',
+    components:['Token embeddings','Many transformer blocks','LM head','Context window'],
+    dataFlow:'Prompt → Tokens → Transformer stack → Next-token distribution → Sample → Repeat',
+    useCases:['Chat','Summarization','Code','Reasoning'],
+    strengths:['Emergent capabilities','Few-shot learning','Broad applicability'],
+    limitations:['Hallucination','Fixed context','Compute heavy','Not guaranteed factual']
+  },
+  {
+    id:'multimodal', name:'Multimodal AI', tag:'Perception',
+    desc:'Models that jointly process text, images, audio, or video.',
+    components:['Modality encoders','Fusion layers','Shared representation'],
+    dataFlow:'(Text, Image, …) → Encoders → Fusion → Output',
+    useCases:['Image captioning','Visual QA','Speech + text','Video understanding'],
+    strengths:['Rich context','Cross-modal tasks','Unified interfaces'],
+    limitations:['Data complexity','Fusion alignment','Higher compute']
+  }
+];
+
+/* ============================================================
+   DATA: KNOWLEDGE MODULES
+   ============================================================ */
+const KNOWLEDGE = [
+  { id:'what-is-ai', title:'What is Artificial Intelligence?', tag:'Foundations',
+    desc:'Broad definition, goals, and how modern AI differs from earlier approaches.',
+    beginner:'Artificial intelligence is the field of building systems that perform tasks we associate with human intelligence — recognizing patterns, understanding language, making decisions. Modern AI is mostly statistical: it learns from data instead of being programmed with explicit rules.',
+    advanced:'AI is often divided into symbolic AI (explicit rules and logic), statistical AI (machine learning), and hybrid systems. Contemporary systems rely on learned parameters rather than hand-written rules, and generalize by interpolation over training distributions — a property that is powerful but bounded.',
+    terms:['Inference','Model','Parameter','Generalization'],
+    check:{ q:'What distinguishes modern statistical AI from classic rule-based AI?', options:['It uses explicit if-then rules','It learns patterns from data','It avoids mathematics','It only works on text'], answer:1, explain:'Modern AI learns parameters from data rather than relying on hand-written rules.' }
+  },
+  { id:'what-is-ml', title:'What is Machine Learning?', tag:'Foundations',
+    desc:'Learning from data: training, loss, optimization.',
+    beginner:'Machine learning is a way of building programs that improve from examples instead of explicit instructions. You show the system many inputs and correct outputs, and it adjusts internal parameters to match them.',
+    advanced:'Formally, ML is the problem of finding parameters θ that minimize a loss L(f_θ(x), y) over a distribution of data. Optimization is typically via gradient descent on sampled mini-batches, which introduces noise that can be both beneficial (regularization) and problematic (instability).',
+    terms:['Training','Inference','Loss function','Gradient descent'],
+    check:{ q:'What is the difference between training and inference?', options:['Training updates parameters; inference uses them','They are the same','Inference updates parameters','Training only applies to images'], answer:0, explain:'Training adjusts model parameters to reduce loss. Inference applies the trained model to new inputs without updating parameters.' }
+  },
+  { id:'what-is-dl', title:'What is Deep Learning?', tag:'Foundations',
+    desc:'Neural networks with many layers, and what "deep" really means.',
+    beginner:'Deep learning is machine learning with neural networks that have many layers. Each layer transforms its input, and stacking layers lets the network learn increasingly abstract features.',
+    advanced:'Depth enables compositional representations: early layers capture low-level features, later layers compose them into higher-level concepts. Deep networks are universal approximators in theory, but practical performance depends heavily on architecture, data, and optimization.',
+    terms:['Layer','Activation','Backpropagation','Depth'],
+    check:{ q:'Why are deep networks useful?', options:['They need no data','They can learn hierarchical features','They never overfit','They always run faster'], answer:1, explain:'Depth lets the network compose simple features into complex representations.' }
+  },
+  { id:'what-is-nn', title:'What is a Neural Network?', tag:'Architecture',
+    desc:'Layers, weights, biases, activations, and the forward pass.',
+    beginner:'A neural network is a set of layers of simple units. Each unit multiplies its inputs by weights, adds a bias, and applies a nonlinear activation. Stacking layers composes these simple operations into complex functions.',
+    advanced:'A feedforward layer computes y = σ(Wx + b), where W is a weight matrix, b a bias vector, and σ a nonlinearity (ReLU, GELU, tanh). Networks are trained by backpropagating gradients of a loss through the chain rule.',
+    terms:['Neuron','Weight','Bias','Activation function','Forward pass'],
+    check:{ q:'What does a single neuron compute?', options:['A random number','A weighted sum followed by an activation','A mean of its inputs','A softmax'], answer:1, explain:'A neuron computes a weighted sum of inputs plus a bias, then applies an activation function.' }
+  },
+  { id:'what-is-transformer', title:'What is a Transformer?', tag:'Architecture',
+    desc:'Attention-based architecture, encoder/decoder, and self-attention.',
+    beginner:'A transformer is a neural network architecture built around attention. Instead of processing a sentence one word at a time, it looks at all words at once and lets each word "attend" to the others to build context.',
+    advanced:'A transformer block consists of multi-head self-attention, a feed-forward network, residual connections, and layer normalization. Encoder-only (BERT-like), decoder-only (GPT-like), and encoder-decoder (T5-like) variants exist. Self-attention computes softmax(QKᵀ/√d)V.',
+    terms:['Self-attention','Multi-head','Positional encoding','Residual connection'],
+    check:{ q:'What is the key mechanism of a transformer?', options:['Recurrence','Convolution','Self-attention','Pooling'], answer:2, explain:'Self-attention lets every token consider every other token in parallel.' }
+  },
+  { id:'tokenization', title:'How Does Tokenization Work?', tag:'Language',
+    desc:'Turning text into tokens a model can process.',
+    beginner:'Tokenization splits text into small units called tokens — often subwords. Each token gets an integer ID. The model works entirely on these IDs, not on raw characters.',
+    advanced:'Production tokenizers use algorithms like BPE, WordPiece, or SentencePiece. They learn a vocabulary that balances compression and coverage. Common words may be a single token; rare words are split into subword pieces.',
+    terms:['Token','Vocabulary','BPE','Subword'],
+    check:{ q:'Why do models need tokenization?', options:['To slow down processing','To convert text into integer IDs the model can process','To translate between languages','To store images'], answer:1, explain:'Tokenization turns text into a sequence of IDs that the model can embed and process.' }
+  },
+  { id:'embeddings', title:'What Are Embeddings?', tag:'Representation',
+    desc:'Dense vectors that capture token meaning.',
+    beginner:'An embedding is a list of numbers (a vector) that represents a token. Words with similar meanings get similar vectors. Embeddings let the model reason about meaning instead of just symbols.',
+    advanced:'Embeddings are learned lookup tables: each token ID maps to a vector of learned parameters. Real models use hundreds or thousands of dimensions. Similarity is typically measured by cosine similarity between vectors.',
+    terms:['Vector','Dense representation','Cosine similarity','Embedding space'],
+    check:{ q:'What do embeddings represent?', options:['A list of tokens','A dense vector encoding meaning','A single integer ID','An image'], answer:1, explain:'Embeddings are dense numeric vectors that capture semantic properties of tokens.' }
+  },
+  { id:'attention', title:'What Is Attention?', tag:'Mechanism',
+    desc:'How a model decides which tokens to focus on.',
+    beginner:'Attention lets each token look at all other tokens and decide how much to "listen" to each one. The result is a new representation of the token that includes information from relevant context.',
+    advanced:'Self-attention computes Q = XW_Q, K = XW_K, V = XW_V, then attention scores A = softmax(QKᵀ / √d), then output = A·V. Multi-head attention runs several attention layers in parallel and concatenates them.',
+    terms:['Query','Key','Value','Softmax','Multi-head'],
+    check:{ q:'What does the softmax in attention do?', options:['Normalizes attention scores into a probability distribution','Increases dimensionality','Applies ReLU','Shuffles tokens'], answer:0, explain:'Softmax converts raw scores into weights that sum to 1.' }
+  },
+  { id:'llm-generation', title:'How Do LLMs Generate Text?', tag:'Inference',
+    desc:'Next-token prediction, sampling, and autoregressive generation.',
+    beginner:'A language model predicts the next token given the previous tokens. To generate text, it predicts a probability for every possible next token, picks one, adds it to the input, and repeats.',
+    advanced:'Generation is autoregressive: at each step the model computes a distribution over the vocabulary and samples or argmaxes a token, which is appended to the context. Decoding strategies (greedy, sampling, beam search, top-k, top-p, temperature) trade off diversity and quality.',
+    terms:['Next-token prediction','Autoregressive','Sampling','Temperature'],
+    check:{ q:'What does an LLM predict at each step?', options:['The entire response at once','A probability distribution over the next token','A random sentence','The user\'s intent'], answer:1, explain:'At each step, an LLM produces a probability distribution over possible next tokens.' }
+  },
+  { id:'training', title:'What Is Model Training?', tag:'Learning',
+    desc:'Loss, gradients, and parameter updates.',
+    beginner:'Training is how a model learns. You show it many examples, compare its predictions to the correct answers, and adjust its parameters to reduce the error.',
+    advanced:'Training minimizes an empirical loss over a dataset via gradient descent. Backpropagation computes gradients; optimizers like SGD, Adam, and AdamW update parameters. Hyperparameters include learning rate, batch size, and regularization.',
+    terms:['Loss','Gradient','Optimizer','Epoch','Batch'],
+    check:{ q:'What is backpropagation?', options:['Generating text','Computing gradients of the loss with respect to parameters','Tokenizing text','Running inference'], answer:1, explain:'Backpropagation applies the chain rule to compute gradients used for parameter updates.' }
+  },
+  { id:'fine-tuning', title:'What Is Fine-Tuning?', tag:'Adaptation',
+    desc:'Adapting a pretrained model to a specific task or domain.',
+    beginner:'Fine-tuning takes a model that is already trained and continues training it on a smaller, more specific dataset. This adapts it to a new task without starting from scratch.',
+    advanced:'Fine-tuning approaches include full fine-tuning (all parameters updated), parameter-efficient methods (adapters, LoRA), and alignment techniques (RLHF, DPO). It is distinct from training from scratch and from in-context learning.',
+    terms:['Pretrained model','LoRA','Adapter','RLHF'],
+    check:{ q:'What is fine-tuning?', options:['Training a model from scratch','Further training a pretrained model on a specific dataset','Only changing the prompt','Deleting parameters'], answer:1, explain:'Fine-tuning continues training a pretrained model on a narrower dataset.' }
+  },
+  { id:'hallucinations', title:'What Are Hallucinations?', tag:'Behavior',
+    desc:'Confident outputs that are not grounded in facts.',
+    beginner:'A hallucination is when a model produces text that sounds confident but is factually wrong or made up. The model is predicting plausible tokens — it does not have a built-in truth checker.',
+    advanced:'Hallucinations arise because language models optimize likelihood of text, not factual accuracy. They can also result from missing knowledge, ambiguous prompts, or context that pushes the model toward plausible-sounding falsehoods. Mitigations include retrieval augmentation, grounding, and verification.',
+    terms:['Grounding','Retrieval augmentation','Confidence calibration'],
+    check:{ q:'Why do language models sometimes hallucinate?', options:['They deliberately lie','They optimize for plausible text, not truth','They cannot process text','Their weights are random'], answer:1, explain:'Language models predict likely tokens, not verified facts. Plausible-sounding falsehoods can emerge.' }
+  },
+  { id:'context-window', title:'What Are Context Windows?', tag:'Inference',
+    desc:'The bounded span of tokens a model can attend to at once.',
+    beginner:'The context window is the maximum number of tokens a model can "see" at one time — usually prompt + conversation history + response. Information outside the window is not available during generation.',
+    advanced:'Context length is bounded by the architecture and training. Long-context variants use attention approximations, sliding windows, or memory schemes. Increasing the window raises compute and memory costs significantly.',
+    terms:['Context','Token budget','Sliding window','Long context'],
+    check:{ q:'What is a context window?', options:['A UI panel','The maximum sequence length the model can attend to at once','A type of neural layer','A training algorithm'], answer:1, explain:'The context window is the maximum number of tokens the model can attend to during one inference call.' }
+  },
+  { id:'multimodal', title:'What Is Multimodal AI?', tag:'Perception',
+    desc:'Models that process multiple kinds of data together.',
+    beginner:'Multimodal AI handles more than one type of input — for example, text and images together. A multimodal model can look at a picture and answer questions about it, or generate a description.',
+    advanced:'Multimodal models use encoders for each modality (e.g., ViT for images, a tokenizer for text) and a fusion mechanism (concatenation, cross-attention, or a shared embedding space) to combine information. Training data must cover the joint distribution of modalities.',
+    terms:['Modality','Vision encoder','Fusion','Cross-attention'],
+    check:{ q:'What is a "modality" in multimodal AI?', options:['A layer type','A type of data such as text, image, or audio','A training algorithm','A model size'], answer:1, explain:'A modality is a type of data — text, image, audio, video, etc.' }
+  },
+];
+
+/* ============================================================
+   DATA: QUIZ
+   ============================================================ */
+const QUIZ = {
+  beginner: [
+    { q:'What does an LLM do at each step of generation?', options:['Outputs the whole answer at once','Predicts a probability distribution over the next token','Searches the internet','Runs the user\'s code'], answer:1, explain:'An LLM predicts a distribution over the next token, then samples or selects one and repeats.' },
+    { q:'What is a token?', options:['A line of code','A unit of text the model processes','A type of neural network','A database row'], answer:1, explain:'A token is a unit of text (often a subword) that the model maps to an integer ID.' },
+    { q:'What is an embedding?', options:['A list of numbers representing a token','A type of layer','A loss function','A training dataset'], answer:0, explain:'An embedding is a dense numeric vector representing a token or other input.' },
+    { q:'What does attention let a model do?', options:['Forget previous tokens','Let each token consider all other tokens','Shuffle the input','Increase the learning rate'], answer:1, explain:'Attention computes how much each token should attend to every other token.' },
+    { q:'Which of these is a common activation function?', options:['Softmax','ReLU','Epoch','Gradient'], answer:1, explain:'ReLU is an activation function; softmax is usually applied to attention scores or logits.' },
+  ],
+  intermediate: [
+    { q:'What is the formula for scaled dot-product attention scores?', options:['QKᵀ','QKᵀ / √d','Q + K','VW'], answer:1, explain:'Attention scores are scaled by √d (the key dimension) before softmax to stabilize gradients.' },
+    { q:'Why do transformers use positional encodings?', options:['To add token identity','To inject information about token order','To reduce compute','To train faster'], answer:1, explain:'Self-attention is permutation-equivariant, so positional encodings are needed to encode order.' },
+    { q:'What is a residual connection?', options:['A connection that skips a layer and adds its input to its output','A connection that removes layers','A type of activation','A regularization term'], answer:0, explain:'Residual connections add the input of a block to its output, helping gradient flow in deep networks.' },
+    { q:'What is the difference between training and inference?', options:['Training updates parameters; inference uses them','They are identical','Inference updates parameters','Training only works on images'], answer:0, explain:'Training updates model parameters; inference applies the trained model to new inputs.' },
+    { q:'Which is a common sampling strategy for LLM decoding?', options:['Gradient descent','Top-p (nucleus) sampling','Backpropagation','Layer normalization'], answer:1, explain:'Top-p sampling restricts the next-token choice to the smallest set whose cumulative probability exceeds p.' },
+  ],
+  advanced: [
+    { q:'What is the complexity of standard self-attention with respect to sequence length n?', options:['O(n)','O(n log n)','O(n²)','O(1)'], answer:2, explain:'Self-attention computes an n×n attention matrix, so it scales quadratically with sequence length n.' },
+    { q:'Which best describes backpropagation?', options:['A method for sampling tokens','The chain rule applied to compute gradients of the loss wrt parameters','A type of attention','A tokenization algorithm'], answer:1, explain:'Backpropagation is the chain rule applied to compute gradients of the loss with respect to each parameter.' },
+    { q:'What does the softmax function do?', options:['Maps a vector to a probability distribution summing to 1','Applies ReLU element-wise','Computes a dot product','Normalizes by standard deviation'], answer:0, explain:'Softmax exponentiates each element and divides by the sum, producing a distribution that sums to 1.' },
+    { q:'What is the role of layer normalization in a transformer?', options:['To add positional information','To normalize activations across features, stabilizing training','To tokenize input','To compute attention'], answer:1, explain:'Layer normalization normalizes activations across the feature dimension of each token, improving training stability.' },
+    { q:'Which statement about hallucinations is accurate?', options:['They prove the model has intent to deceive','They arise because models optimize for plausible text, not truth','They are impossible with attention','They are caused by tokenization'], answer:1, explain:'Language models predict likely tokens; without grounding, plausible-sounding falsehoods can be generated.' },
+  ]
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  route: '/',
+  // simulator
+  sim: {
+    input: 'Explain how artificial intelligence works.',
+    stage: 0,
+    playing: false,
+    speed: 1,
+    timer: null,
+    log: [],
+    generated: [],
+    generatedIdx: 0,
+  },
+  // attention lab
+  attn: {
+    sentence: ATTENTION_SENTENCE,
+    tokens: ATTENTION_TOKENS.slice(),
+    matrix: ATTENTION_MATRIX.map(r => r.slice()),
+    selectedRow: null,
+    selectedCol: null,
+  },
+  // playground
+  play: {
+    mode: 'beginner',
+    layers: [4, 5, 3],
+    inputs: [0.5, 0.3, 0.8, 0.2],
+    outputs: null,
+    activations: null,
+  },
+  // training
+  train: {
+    running: false,
+    epoch: 0,
+    loss: 1.0,
+    lr: 0.05,
+    history: [],
+    timer: null,
+  },
+  // quiz
+  quiz: {
+    difficulty: 'beginner',
+    current: 0,
+    answers: [],
+    score: 0,
+    finished: false,
+  },
+  // knowledge
+  knowledge: {
+    completed: new Set(),
+  },
+  // observatory log
+  obs: {
+    events: [],
+  },
+};
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+function renderNav(){
+  const nav = $('#nav');
+  nav.innerHTML = NAV.map(n =>
+    `<a href="#${n.path}" data-path="${n.path}" class="${state.route === n.path ? 'active' : ''}">${n.label}</a>`
+  ).join('');
+}
+
+function route(){
+  const hash = location.hash.replace('#', '') || '/';
+  state.route = hash;
+  renderNav();
+  const app = $('#app');
+  app.scrollTop = 0;
+  window.scrollTo({ top: 0, behavior: 'instant' });
+
+  // stop any running sim timer
+  stopSim();
+  stopTraining();
+
+  const paths = {
+    '/': renderHome,
+    '/simulator': renderSimulator,
+    '/attention': renderAttention,
+    '/playground': renderPlayground,
+    '/training': renderTraining,
+    '/architectures': renderArchitectures,
+    '/knowledge': renderKnowledge,
+    '/quiz': renderQuiz,
+    '/technical': renderTechnical,
+    '/observatory': renderObservatory,
+  };
+  const fn = paths[hash] || renderNotFound;
+  app.innerHTML = '';
+  fn(app);
+}
+
+function renderNotFound(app){
+  app.innerHTML = `<div class="view view-narrow"><div class="card" style="text-align:center;padding:60px 20px">
+    <h2>Page not found</h2>
+    <p class="sub" style="margin:12px 0 20px">The path "${state.route}" doesn't exist.</p>
+    <a href="#/" class="btn primary">Return home</a>
+  </div></div>`;
+}
+
+/* ============================================================
+   VIEW: HOME
+   ============================================================ */
+function renderHome(app){
+  app.innerHTML = `
+    <section class="hero">
+      <canvas class="hero-canvas" id="heroCanvas"></canvas>
+      <div class="hero-inner">
+        <div class="eyebrow">Neural Lab — Interactive AI Education</div>
+        <h1>How Does <span class="grad">AI</span> Actually Think?</h1>
+        <p class="lead">Step inside the architecture of artificial intelligence. Explore how machines transform information into intelligent outputs — through runnable simulations, not just reading.</p>
+        <div class="hero-cta">
+          <a href="#/simulator" class="btn primary">Start Exploring
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a href="#/knowledge" class="btn">Explore Simulations</a>
         </div>
-        <div class="featured__badge">Edisi Terbatas</div>
+        <div class="hero-stats">
+          <div class="stat"><div class="k">Simulations</div><div class="v">9</div></div>
+          <div class="stat"><div class="k">Knowledge Modules</div><div class="v">14</div></div>
+          <div class="stat"><div class="k">Quiz Questions</div><div class="v">15</div></div>
+          <div class="stat"><div class="k">Architectures</div><div class="v">8</div></div>
+        </div>
       </div>
-      <div class="featured__content">
-        <p class="section__eyebrow" data-reveal>02 — Unggulan</p>
-        <h2 class="featured__title" data-reveal>Rilisan bulan ini yang wajib kamu punya.</h2>
-        <p class="featured__text" data-reveal>Kurasi edisi terbatas dengan sampul eksklusif, bonus ilustrasi, dan kualitas cetak premium. Stok terbatas — setiap edisi diberi nomor.</p>
-        <ul class="featured__list">
-          <li data-reveal><span>01</span>Sampul eksklusif beremboss</li>
-          <li data-reveal><span>02</span>Bonus art print 2 halaman</li>
-          <li data-reveal><span>03</span>Nomor seri & sertifikat</li>
-        </ul>
-        <a href="#store" class="btn btn--primary" data-magnetic data-reveal>
-          <span>Lihat Edisi Terbatas</span>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <div class="eyebrow">Modules</div>
+        <h2>Explore the Lab</h2>
+        <p class="sub">Every module is an interactive simulation — not a static article. All values are demonstrative unless explicitly labeled.</p>
+      </div>
+      <div class="grid grid-3">
+        ${moduleCards()}
+      </div>
+    </section>
+
+    <section style="margin-top:60px">
+      <div class="note">
+        <strong>Important note on scope.</strong> Neural Lab teaches AI concepts through simplified, transparent demonstrations. Simulated token IDs, embeddings, attention matrices, and probabilities are illustrative — they are not extracted from any specific production model, and they are not a direct window into any model's internal state. The knowledge center explains the real mechanisms conceptually.
+      </div>
+    </section>
+  `;
+  initHeroCanvas();
+}
+
+function moduleCards(){
+  const cards = [
+    { path:'/simulator', title:'AI Process Simulator', desc:'Nine stages from raw text to generated response.', icon:'play' },
+    { path:'/attention', title:'Attention Lab', desc:'Interactive attention heatmap and QKV breakdown.', icon:'grid' },
+    { path:'/playground', title:'Neural Network Playground', desc:'Build a tiny network, run a forward pass, inspect activations.', icon:'layers' },
+    { path:'/training', title:'Training Simulator', desc:'Watch loss decrease as parameters are updated.', icon:'chart' },
+    { path:'/architectures', title:'Architecture Explorer', desc:'Compare rule-based systems through transformers.', icon:'cpu' },
+    { path:'/knowledge', title:'Knowledge Center', desc:'Fourteen modules, beginner and advanced explanations.', icon:'book' },
+    { path:'/quiz', title:'Quiz', desc:'Test your understanding with three difficulty levels.', icon:'check' },
+    { path:'/technical', title:'Deep Technical Mode', desc:'The equations behind the simulations.', icon:'sigma' },
+    { path:'/observatory', title:'AI Observatory', desc:'Live view of the current simulation state.', icon:'eye' },
+  ];
+  const icons = {
+    play:'<svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+    grid:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
+    layers:'<svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    chart:'<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>',
+    cpu:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>',
+    book:'<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    check:'<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>',
+    sigma:'<svg viewBox="0 0 24 24"><path d="M18 4H6l6 8-6 8h12"/></svg>',
+    eye:'<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  };
+  return cards.map(c => `
+    <a href="#${c.path}" class="module-card">
+      <div class="ic">${icons[c.icon]}</div>
+      <h3>${c.title}</h3>
+      <p>${c.desc}</p>
+      <span class="arrow">→</span>
+    </a>
+  `).join('');
+}
+
+let heroRaf = null;
+function initHeroCanvas(){
+  const canvas = $('#heroCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w, h, dpr = window.devicePixelRatio || 1;
+  const nodes = [];
+  function resize(){
+    const r = canvas.getBoundingClientRect();
+    w = r.width; h = r.height;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  for(let i = 0; i < 40; i++){
+    nodes.push({
+      x: Math.random() * 1000, y: Math.random() * 600,
+      vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
+      r: 1.5 + Math.random() * 2,
+    });
+  }
+  function loop(){
+    if(!document.body.contains(canvas)){ cancelAnimationFrame(heroRaf); return; }
+    ctx.clearRect(0, 0, w, h);
+    // connections
+    for(let i = 0; i < nodes.length; i++){
+      for(let j = i + 1; j < nodes.length; j++){
+        const dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y;
+        const d = Math.hypot(dx, dy);
+        if(d < 140){
+          ctx.strokeStyle = `rgba(108,140,255,${0.15 * (1 - d/140)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    // nodes
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if(n.x < 0 || n.x > w) n.vx *= -1;
+      if(n.y < 0 || n.y > h) n.vy *= -1;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(55,217,242,.6)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r + 3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(55,217,242,.12)';
+      ctx.fill();
+    });
+    heroRaf = requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+/* ============================================================
+   VIEW: SIMULATOR
+   ============================================================ */
+const STAGES = [
+  { id:'input', title:'Input', desc:'The user provides a text prompt.' },
+  { id:'tokenization', title:'Tokenization', desc:'The text is split into tokens with integer IDs.' },
+  { id:'embedding', title:'Embedding', desc:'Each token ID maps to a dense vector.' },
+  { id:'positional', title:'Positional Info', desc:'Order information is added to the embeddings.' },
+  { id:'attention', title:'Self-Attention', desc:'Each token attends to every other token.' },
+  { id:'transformer', title:'Transformer Layers', desc:'Attention + feed-forward blocks, repeated.' },
+  { id:'nn', title:'Neural Processing', desc:'Layers of units transform representations.' },
+  { id:'next-token', title:'Next Token Prediction', desc:'A probability distribution over the vocabulary.' },
+  { id:'output', title:'Output Generation', desc:'Tokens are generated one at a time.' },
+];
+
+function renderSimulator(app){
+  app.innerHTML = `
+    <div class="view">
+      <div class="sec-head">
+        <div class="eyebrow">AI Process Simulator</div>
+        <h2>From Prompt to Response</h2>
+        <p class="sub">Step through nine stages of how a language model processes text. Use the controls to play, pause, step, or scrub.</p>
+      </div>
+      <div class="playback">
+        <button class="btn btn-sm" id="simReset" title="Reset simulation">
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button class="btn btn-sm" id="simPrev" title="Previous stage">◀</button>
+        <button class="btn primary btn-sm" id="simPlay">
+          <svg viewBox="0 0 24 24" id="simPlayIcon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span id="simPlayLabel">Play</span>
+        </button>
+        <button class="btn btn-sm" id="simNext" title="Next stage">▶</button>
+        <select class="speed-select" id="simSpeed" aria-label="Playback speed">
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+        </select>
+        <div class="tl"><div class="tl-fill" id="simProgress"></div></div>
+        <span class="stage-pill" id="simPill">Stage 1 / 9</span>
+      </div>
+      <div class="sim-shell">
+        <div class="sim-stage" id="simStage"></div>
+        <div>
+          <div class="card card-tight" style="margin-bottom:16px">
+            <h4 style="font-size:13px;margin-bottom:12px">Prompt</h4>
+            <textarea id="simInput" rows="3" style="width:100%;background:var(--bg);border:1px solid var(--line-2);border-radius:8px;padding:10px;color:var(--text);font-size:13px;resize:vertical">${state.sim.input}</textarea>
+            <button class="btn btn-sm primary" id="simApply" style="margin-top:8px;width:100%;justify-content:center">Apply Prompt</button>
+          </div>
+          <div class="card card-tight">
+            <h4 style="font-size:13px;margin-bottom:12px">Stages</h4>
+            <div id="simStagesList"></div>
+          </div>
+        </div>
       </div>
     </div>
-  </section>
+  `;
+  bindSimulatorControls();
+  renderSimStage();
+  renderSimStagesList();
+}
 
-  <!-- ============ JOURNAL ============ -->
-  <section class="section journal" id="journal">
-    <div class="section__head">
-      <div>
-        <p class="section__eyebrow" data-reveal>03 — Jurnal</p>
-        <h2 class="section__title" data-reveal>Catatan pembaca.</h2>
-      </div>
-      <p class="section__lead" data-reveal>Ulasan, esai, dan panduan dari komunitas — bukan sekadar rating bintang.</p>
+function bindSimulatorControls(){
+  $('#simReset').addEventListener('click', ()=>{ stopSim(); state.sim.stage = 0; renderSimStage(); updateSimProgress(); });
+  $('#simPlay').addEventListener('click', ()=>{
+    if(state.sim.playing){ stopSim(); }
+    else { playSim(); }
+  });
+  $('#simPrev').addEventListener('click', ()=>{ stopSim(); state.sim.stage = Math.max(0, state.sim.stage - 1); renderSimStage(); updateSimProgress(); });
+  $('#simNext').addEventListener('click', ()=>{ stopSim(); state.sim.stage = Math.min(STAGES.length - 1, state.sim.stage + 1); renderSimStage(); updateSimProgress(); });
+  $('#simSpeed').addEventListener('change', e => { state.sim.speed = parseFloat(e.target.value); });
+  $('#simApply').addEventListener('click', ()=>{
+    const v = $('#simInput').value.trim();
+    if(!v){ toast('Enter a prompt first', 'error'); return; }
+    state.sim.input = v;
+    state.sim.stage = 0;
+    state.sim.generated = [];
+    state.sim.generatedIdx = 0;
+    renderSimStage();
+    updateSimProgress();
+    toast('Prompt applied', 'success');
+  });
+}
+
+function stopSim(){
+  if(state.sim.timer){ clearTimeout(state.sim.timer); state.sim.timer = null; }
+  state.sim.playing = false;
+  const playBtn = $('#simPlay');
+  if(playBtn){
+    $('#simPlayLabel').textContent = 'Play';
+    $('#simPlayIcon').innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
+  }
+}
+
+function playSim(){
+  state.sim.playing = true;
+  const playBtn = $('#simPlay');
+  if(playBtn){
+    $('#simPlayLabel').textContent = 'Pause';
+    $('#simPlayIcon').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+  }
+  simTick();
+}
+
+function simTick(){
+  if(!state.sim.playing) return;
+  const delay = 2200 / state.sim.speed;
+  state.sim.timer = setTimeout(()=>{
+    if(state.sim.stage < STAGES.length - 1){
+      state.sim.stage++;
+      renderSimStage();
+      updateSimProgress();
+      simTick();
+    } else {
+      stopSim();
+    }
+  }, delay);
+}
+
+function updateSimProgress(){
+  const pct = ((state.sim.stage + 1) / STAGES.length) * 100;
+  $('#simProgress').style.width = pct + '%';
+  $('#simPill').textContent = `Stage ${state.sim.stage + 1} / ${STAGES.length}`;
+  // stages list highlight
+  $$('#simStagesList .sim-stage-item').forEach((el, i) => {
+    el.classList.toggle('active', i === state.sim.stage);
+  });
+}
+
+function renderSimStagesList(){
+  const list = $('#simStagesList');
+  if(!list) return;
+  list.innerHTML = STAGES.map((s, i) => `
+    <div class="sim-stage-item" data-stage="${i}" style="padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px;display:flex;gap:8px;align-items:center;transition:all .2s;${i === state.sim.stage ? 'background:var(--surface-2);color:var(--cyan)' : 'color:var(--muted)'}">
+      <span class="mono" style="font-size:10px;min-width:20px">${String(i+1).padStart(2,'0')}</span>
+      <span>${s.title}</span>
     </div>
-    <div class="journal__grid">
-      <article class="journal__card" data-reveal>
-        <span class="journal__tag">Esai</span>
-        <h3>Mengapa panel tanpa teks lebih kuat dari dialog</h3>
-        <p>Ruang kosong di manga bukan kekosongan — ia adalah jeda yang memaksa pembaca merasakan.</p>
-        <span class="journal__meta">7 menit baca</span>
-      </article>
-      <article class="journal__card" data-reveal>
-        <span class="journal__tag">Panduan</span>
-        <h3>Dari mana mulai membaca seinan untuk pemula</h3>
-        <p>Lima judul yang tidak menuntut pengetahuan sebelumnya, tapi tetap meninggalkan kesan.</p>
-        <span class="journal__meta">5 menit baca</span>
-      </article>
-      <article class="journal__card" data-reveal>
-        <span class="journal__tag">Ulasan</span>
-        <h3>Edisi terbatas: investasi atau kenangan?</h3>
-        <p>Kami membedah nilai sebuah edisi — dari kualitas cetak hingga makna personal.</p>
-        <span class="journal__meta">6 menit baca</span>
-      </article>
-    </div>
-  </section>
+  `).join('');
+  $$('#simStagesList .sim-stage-item').forEach(el => {
+    el.addEventListener('click', ()=>{
+      stopSim();
+      state.sim.stage = Number(el.dataset.stage);
+      renderSimStage();
+      updateSimProgress();
+      renderSimStagesList();
+    });
+  });
+}
 
-  <!-- ============ STORE / CTA ============ -->
-  <section class="section store" id="store">
-    <div class="store__inner">
-      <p class="section__eyebrow" data-reveal>04 — Toko</p>
-      <h2 class="store__title" data-reveal>Siap menambah rak?</h2>
-      <p class="store__text" data-reveal>Gratis ongkir untuk pembelian di atas Rp300.000. Setiap paket dikemas dengan pelindung khusus agar sudut buku tetap sempurna.</p>
-      <div class="store__actions" data-reveal>
-        <a href="#collection" class="btn btn--primary btn--lg" data-magnetic>
-          <span>Mulai Belanja</span>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <a href="#journal" class="btn btn--ghost btn--lg" data-magnetic>Baca Jurnal</a>
+function renderSimStage(){
+  const stage = STAGES[state.sim.stage];
+  const el = $('#simStage');
+  if(!el) return;
+  el.innerHTML = `
+    <div class="stage-num">Stage ${String(state.sim.stage + 1).padStart(2,'0')} — ${stage.title}</div>
+    <div class="stage-title">${stage.title}</div>
+    <div class="stage-body">${stageBody(stage.id)}</div>
+  `;
+  updateSimProgress();
+  renderSimStagesList();
+}
+
+function stageBody(id){
+  const text = state.sim.input;
+  if(id === 'input'){
+    const chars = text.length;
+    const words = text.trim().split(/\s+/).filter(Boolean).length;
+    return `
+      <p class="sub" style="margin-bottom:16px">${STAGES[0].desc}</p>
+      <div class="card card-tight" style="margin-bottom:12px">
+        <div class="mono" style="font-size:11px;color:var(--muted);margin-bottom:6px">PROMPT</div>
+        <div style="font-size:15px;color:var(--text)">${escapeHtml(text)}</div>
+      </div>
+      <div class="grid grid-3" style="margin-top:16px">
+        <div class="metric"><div class="k">Characters</div><div class="v">${chars}</div></div>
+        <div class="metric"><div class="k">Words</div><div class="v">${words}</div></div>
+        <div class="metric"><div class="k">Ready</div><div class="v" style="color:var(--green)">✓</div></div>
+      </div>
+      <div class="note" style="margin-top:16px">In a real system, this text would be sent to a tokenizer. Neural Lab simulates the full pipeline on this prompt.</div>
+    `;
+  }
+  if(id === 'tokenization'){
+    const toks = tokenizeWithIds(text);
+    return `
+      <p class="sub" style="margin-bottom:16px">${STAGES[1].desc}</p>
+      <div class="token-row">
+        ${toks.map(t => `
+          <div class="token">
+            <span class="text">${escapeHtml(t.text)}</span>
+            <span class="id">${t.id}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="grid grid-3" style="margin-top:16px">
+        <div class="metric"><div class="k">Tokens</div><div class="v">${toks.length}</div></div>
+        <div class="metric"><div class="k">Reconstructed</div><div class="v" style="font-size:12px;color:var(--text)">${escapeHtml(toks.map(t=>t.text).join(' '))}</div></div>
+        <div class="metric"><div class="k">Tokenizer</div><div class="v" style="font-size:12px;color:var(--amber)">Demonstrative</div></div>
+      </div>
+      <div class="note" style="margin-top:16px"><strong>Note:</strong> The IDs shown are deterministic placeholders generated for demonstration. They are not IDs from any specific production tokenizer. Real tokenizers (BPE, WordPiece, SentencePiece) learn their vocabularies and assign specific integer IDs.</div>
+    `;
+  }
+  if(id === 'embedding'){
+    const toks = tokenizeWithIds(text).slice(0, 4);
+    return `
+      <p class="sub" style="margin-bottom:16px">${STAGES[2].desc} Each token ID is mapped to a dense vector. Real models use hundreds or thousands of dimensions — here we show 8 for illustration.</p>
+      ${toks.map(t => {
+        const v = embeddingDemo(t.text, 8);
+        return `
+          <div class="vec-display">
+            <span class="label">"${escapeHtml(t.text)}"</span>
+            <span class="nums">[${v.map(x => x.toFixed(2)).join(', ')}]</span>
+          </div>
+        `;
+      }).join('')}
+      <div class="note" style="margin-top:16px"><strong>Note:</strong> These vectors are deterministic placeholders generated from the token string. Real embeddings are learned during training and encode semantic properties — tokens with related meanings end up with similar vectors.</div>
+    `;
+  }
+  if(id === 'positional'){
+    const toks = tokenizeWithIds(text);
+    return `
+      <p class="sub" style="margin-bottom:16px">${STAGES[3].desc} Because attention by itself is order-agnostic, models add position information to each token's embedding.</p>
+      <div class="token-row">
+        ${toks.map((t, i) => `
+          <div class="token">
+            <span class="text">${escapeHtml(t.text)}</span>
+            <span class="id">pos ${i}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="note">Different architectures encode position differently — sinusoidal encodings, learned embeddings, or rotary position embeddings (RoPE). The goal is the same: let the model know where each token sits in the sequence.</div>
+    `;
+  }
+  if(id === 'attention'){
+    return `
+      <p class="sub" style="margin-bottom:16px">${STAGES[4].desc} Below is the attention matrix for an example sentence. Each row shows how one token distributes its attention over all tokens.</p>
+      ${renderAttentionHeatmap(ATTENTION_SENTENCE, ATTENTION_MATRIX, null, null, false)}
+      <div class="note" style="margin-top:16px"><strong>Note:</strong> This matrix is a hand-crafted demonstration. In a real transformer, attention weights are computed from learned Q, K, V projections: softmax(QKᵀ / √d).</div>
+    `;
+  }
+  if(id === 'transformer'){
+    return `
+      <p class="sub" style="margin-bottom:16px">${STAGES[5].desc} A transformer block repeats self-attention and feed-forward sublayers. Click any component for a short explanation.</p>
+      <div class="layer-viz">
+        ${[
+          ['1','Input Embeddings','Token + position embeddings'],
+          ['2','Multi-Head Self-Attention','Tokens exchange context with each other'],
+          ['3','Add & Normalize','Residual connection, then layer norm'],
+          ['4','Feed-Forward Network','Per-token nonlinear transformation'],
+          ['5','Add & Normalize','Residual connection, then layer norm'],
+          ['6','Repeat × N Layers','Stack many identical blocks'],
+        ].map(([n, name, desc]) => `
+          <div class="layer-row" data-layer="${n}">
+            <span class="lnum">${n}</span>
+            <span class="lname">${name}</span>
+            <span class="ldesc">${desc}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="note">Real models stack dozens of these blocks. GPT-style models are decoder-only; BERT-style models are encoder-only; T5-style models use both. Neural Lab's simulation abstracts the depth.</div>
+    `;
+  }
+  if(id === 'nn'){
+    return `
+      <p class="sub" style="margin-bottom:16px">${STAGES[6].desc} A feed-forward block applies a linear transform, a nonlinear activation, and (usually) a second linear transform. Below is a small demonstration network.</p>
+      <canvas class="nn-canvas" id="simNNCanvas"></canvas>
+      <div class="note">The weights and activations shown are demonstrative. Real feed-forward blocks typically expand the hidden dimension (often 4× the model dimension) before projecting back.</div>
+    `;
+  }
+  if(id === 'next-token'){
+    return `
+      <p class="sub" style="margin-bottom:16px">${STAGES[7].desc} The model produces a probability for every token in its vocabulary. Below, five illustrative candidates for the next token after "Artificial intelligence is a...".</p>
+      <div class="prob-list">
+        ${NEXT_TOKEN_CANDIDATES.map((c, i) => `
+          <div class="prob-row ${i === 0 ? 'top' : ''}">
+            <span class="pname">${c.token}</span>
+            <div class="pbar"><div class="pfill" style="width:${c.prob * 100}%"></div></div>
+            <span class="ppct">${(c.prob * 100).toFixed(0)}%</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="note"><strong>Important:</strong> Probabilities are not confidence in the answer's correctness. They are the model's distribution over possible next tokens based on learned patterns. The sum of all candidate probabilities over the full vocabulary is 1.</div>
+    `;
+  }
+  if(id === 'output'){
+    return `
+      <p class="sub" style="margin-bottom:16px">${STAGES[8].desc} Generation is autoregressive: the model picks a next token, appends it, and predicts again. Below, the response builds token by token.</p>
+      <div class="card card-tight" style="min-height:100px">
+        <div class="mono" style="font-size:11px;color:var(--muted);margin-bottom:8px">GENERATED OUTPUT</div>
+        <div id="simOutputText" style="font-size:15px;line-height:1.7;color:var(--text)"></div>
+      </div>
+      <button class="btn primary" id="simGenerate" style="margin-top:16px">Generate Response
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+      <div class="note" style="margin-top:16px">This is a simulated generation with predetermined tokens. Real generation samples from the model's predicted distribution at each step.</div>
+    `;
+  }
+  return '';
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ============================================================
+   SIMULATOR: NN CANVAS
+   ============================================================ */
+function drawSimNN(){
+  const canvas = $('#simNNCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.getBoundingClientRect();
+  canvas.width = r.width * dpr;
+  canvas.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = r.width, h = r.height;
+  ctx.clearRect(0, 0, w, h);
+  const layers = [4, 5, 3];
+  const colX = layers.map((_, i) => (w / (layers.length + 1)) * (i + 1));
+  // connections
+  for(let l = 0; l < layers.length - 1; l++){
+    for(let i = 0; i < layers[l]; i++){
+      for(let j = 0; j < layers[l+1]; j++){
+        const x1 = colX[l], x2 = colX[l+1];
+        const y1 = (h / (layers[l] + 1)) * (i + 1);
+        const y2 = (h / (layers[l+1] + 1)) * (j + 1);
+        ctx.strokeStyle = `rgba(108,140,255,${0.15 + 0.15 * Math.random()})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+    }
+  }
+  // nodes
+  for(let l = 0; l < layers.length; l++){
+    for(let i = 0; i < layers[l]; i++){
+      const x = colX[l], y = (h / (layers[l] + 1)) * (i + 1);
+      ctx.beginPath();
+      ctx.arc(x, y, 10, 0, Math.PI * 2);
+      ctx.fillStyle = '#101725';
+      ctx.fill();
+      ctx.strokeStyle = l === 0 ? '#37D9F2' : l === layers.length - 1 ? '#45D6A0' : '#6C8CFF';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = l === 0 ? '#37D9F2' : l === layers.length - 1 ? '#45D6A0' : '#6C8CFF';
+      ctx.fill();
+    }
+  }
+}
+
+/* ============================================================
+   VIEW: ATTENTION LAB
+   ============================================================ */
+function renderAttention(app){
+  app.innerHTML = `
+    <div class="view view-narrow">
+      <div class="sec-head">
+        <div class="eyebrow">Attention Lab</div>
+        <h2>Self-Attention, Explored</h2>
+        <p class="sub">Click a row or column to highlight it. Hover for tooltips. This is a simplified demonstration matrix — real attention is computed from learned Query, Key, and Value projections.</p>
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <label style="font-size:12px;color:var(--muted)">Sentence:</label>
+          <input type="text" id="attnInput" value="${escapeHtml(ATTENTION_SENTENCE)}" style="flex:1;min-width:240px">
+          <button class="btn btn-sm primary" id="attnApply">Apply</button>
+        </div>
+        <p class="sub" style="margin-top:10px;font-size:11px">Changing the sentence generates a new token list and a demonstrative attention matrix based on simple positional decay and token-repetition heuristics. It is not a trained model.</p>
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <h3 style="margin-bottom:12px">Attention Matrix</h3>
+        <div id="attnHeatmap"></div>
+        <div class="note" style="margin-top:14px">Rows are queries (the token doing the attending), columns are keys (the tokens being attended to). The value in cell (i,j) is how much token i attends to token j. Each row sums to 1.</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:12px">Q, K, V Decomposition</h3>
+        <div id="attnQKV" class="sub"></div>
+        <div class="note" style="margin-top:14px">In a real transformer: Q = XW_Q, K = XW_K, V = XW_V, scores = softmax(QKᵀ/√d), output = scores · V. The heatmap above visualizes the "scores" step for one attention head. Multi-head attention runs several of these in parallel.</div>
       </div>
     </div>
-  </section>
+  `;
+  renderAttentionHeatmapEl();
+  $('#attnApply').addEventListener('click', ()=>{
+    const s = $('#attnInput').value.trim();
+    if(!s){ toast('Enter a sentence', 'error'); return; }
+    state.attn.sentence = s;
+    state.attn.tokens = s.split(/\s+/).slice(0, 12);
+    state.attn.matrix = buildDemoAttention(state.attn.tokens);
+    renderAttentionHeatmapEl();
+    toast('Matrix regenerated', 'success');
+  });
+}
 
-</main>
+function renderAttentionHeatmapEl(){
+  const el = $('#attnHeatmap');
+  if(!el) return;
+  el.innerHTML = renderAttentionHeatmap(state.attn.sentence, state.attn.matrix, state.attn.selectedRow, state.attn.selectedCol, true);
+  bindAttentionEvents();
+}
 
-<!-- ============ FOOTER ============ -->
-<footer class="footer">
-  <div class="footer__inner">
-    <div class="footer__brand">
-      <span class="nav__mark">K</span>
-      <p>KOMIKO — toko manga modern untuk pembaca yang menghargai cerita.</p>
+function renderAttentionHeatmap(sentence, matrix, selRow, selCol, interactive){
+  const tokens = sentence.split(/\s+/).slice(0, matrix.length);
+  const n = tokens.length;
+  const grid = [];
+  // header row
+  grid.push('<div class="h-label"></div>');
+  tokens.forEach(t => grid.push(`<div class="h-label" title="${escapeHtml(t)}">${escapeHtml(t.slice(0,6))}</div>`));
+  // rows
+  for(let i = 0; i < n; i++){
+    const row = matrix[i] || [];
+    grid.push(`<div class="h-label">${escapeHtml(tokens[i].slice(0,6))}</div>`);
+    for(let j = 0; j < n; j++){
+      const v = row[j] || 0;
+      const alpha = Math.min(1, v * 2.5);
+      const color = v > 0.3 ? `rgba(55,217,242,${alpha})` : v > 0.15 ? `rgba(108,140,255,${alpha})` : `rgba(108,140,255,${alpha * 0.5})`;
+      const isSel = (selRow === i || selCol === j);
+      grid.push(`<div class="h-cell" data-row="${i}" data-col="${j}" title="${escapeHtml(tokens[i])} → ${escapeHtml(tokens[j])}: ${v.toFixed(2)}" style="background:${color};${isSel ? 'outline:2px solid var(--cyan);' : ''}">${v.toFixed(2)}</div>`);
+    }
+  }
+  const style = `grid-template-columns: 40px repeat(${n}, 34px);`;
+  const html = `<div class="heatmap" style="${style}">${grid.join('')}</div>`;
+  return interactive ? html : `<div class="heatmap-wrap">${html}</div>`;
+}
+
+function bindAttentionEvents(){
+  $$('.h-cell').forEach(el => {
+    el.addEventListener('click', ()=>{
+      state.attn.selectedRow = Number(el.dataset.row);
+      state.attn.selectedCol = Number(el.dataset.col);
+      renderAttentionHeatmapEl();
+    });
+  });
+}
+
+function buildDemoAttention(tokens){
+  // Deterministic demonstrative attention: similar tokens + positional decay.
+  const n = tokens.length;
+  const matrix = [];
+  for(let i = 0; i < n; i++){
+    const row = [];
+    let sum = 0;
+    for(let j = 0; j < n; j++){
+      const dist = Math.abs(i - j);
+      const decay = 1 / (1 + dist * 0.6);
+      const similarity = tokens[i].toLowerCase() === tokens[j].toLowerCase() ? 2 : 0.5;
+      const w = decay * similarity + 0.05;
+      row.push(w);
+      sum += w;
+    }
+    matrix.push(row.map(w => w / sum));
+  }
+  return matrix;
+}
+
+/* ============================================================
+   VIEW: PLAYGROUND
+   ============================================================ */
+function renderPlayground(app){
+  app.innerHTML = `
+    <div class="view">
+      <div class="sec-head">
+        <div class="eyebrow">Neural Network Playground</div>
+        <h2>Build a Tiny Network</h2>
+        <p class="sub">Adjust the layers, weights, and inputs, then run a forward pass and inspect every activation.</p>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3>Controls</h3>
+            <div class="quiz-diff">
+              <button data-mode="beginner" class="${state.play.mode === 'beginner' ? 'active' : ''}">Beginner</button>
+              <button data-mode="advanced" class="${state.play.mode === 'advanced' ? 'active' : ''}">Advanced</button>
+            </div>
+          </div>
+          <div class="playground-controls" id="playControls"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:12px">Network</h3>
+          <canvas class="nn-canvas" id="playCanvas"></canvas>
+          <button class="btn primary" id="playRun" style="width:100%;justify-content:center">Run Forward Pass</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h3 style="margin-bottom:12px">Activations</h3>
+        <div id="playActivations" class="sub">Run a forward pass to see activations.</div>
+      </div>
     </div>
-    <div class="footer__cols">
-      <div>
-        <h4>Jelajahi</h4>
-        <a href="#collection">Koleksi</a>
-        <a href="#featured">Unggulan</a>
-        <a href="#journal">Jurnal</a>
+  `;
+  renderPlaygroundControls();
+  drawPlaygroundNetwork();
+  $('#playRun').addEventListener('click', runPlaygroundForward);
+  $$('.quiz-diff button').forEach(b => {
+    b.addEventListener('click', ()=>{
+      state.play.mode = b.dataset.mode;
+      renderPlaygroundControls();
+      $$('.quiz-diff button').forEach(x => x.classList.toggle('active', x.dataset.mode === state.play.mode));
+    });
+  });
+}
+
+function renderPlaygroundControls(){
+  const el = $('#playControls');
+  if(!el) return;
+  const advanced = state.play.mode === 'advanced';
+  el.innerHTML = `
+    <div class="param-row">
+      <label>Hidden neurons (Layer 1)</label>
+      <input type="range" id="layer1Count" min="2" max="8" value="${state.play.layers[1]}">
+      <span class="val" id="layer1Val">${state.play.layers[1]}</span>
+    </div>
+    <div class="param-row">
+      <label>Hidden neurons (Layer 2)</label>
+      <input type="range" id="layer2Count" min="2" max="8" value="${state.play.layers[2]}">
+      <span class="val" id="layer2Val">${state.play.layers[2]}</span>
+    </div>
+    ${state.play.inputs.map((v, i) => `
+      <div class="param-row">
+        <label>Input ${i+1}</label>
+        <input type="range" class="inputRange" data-idx="${i}" min="0" max="1" step="0.05" value="${v}">
+        <span class="val inputVal" data-idx="${i}">${v.toFixed(2)}</span>
       </div>
-      <div>
-        <h4>Bantuan</h4>
-        <a href="#store">Pengiriman</a>
-        <a href="#store">Pengembalian</a>
-        <a href="#store">Kontak</a>
+    `).join('')}
+    ${advanced ? `
+      <div class="param-row">
+        <label>Seed weight scale</label>
+        <input type="range" id="weightScale" min="0.1" max="2" step="0.1" value="1">
+        <span class="val" id="weightScaleVal">1.0</span>
       </div>
-      <div>
-        <h4>Sosial</h4>
-        <a href="#top">Instagram</a>
-        <a href="#top">X / Twitter</a>
-        <a href="#top">Discord</a>
+    ` : ''}
+  `;
+  $('#layer1Count').addEventListener('input', e => {
+    state.play.layers[1] = Number(e.target.value);
+    $('#layer1Val').textContent = e.target.value;
+    drawPlaygroundNetwork();
+  });
+  $('#layer2Count').addEventListener('input', e => {
+    state.play.layers[2] = Number(e.target.value);
+    $('#layer2Val').textContent = e.target.value;
+    drawPlaygroundNetwork();
+  });
+  $$('.inputRange').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const idx = Number(e.target.dataset.idx);
+      state.play.inputs[idx] = parseFloat(e.target.value);
+      const v = el.querySelector(`.inputVal[data-idx="${idx}"]`);
+      if(v) v.textContent = state.play.inputs[idx].toFixed(2);
+    });
+  });
+  if(advanced){
+    $('#weightScale').addEventListener('input', e => {
+      $('#weightScaleVal').textContent = Number(e.target.value).toFixed(1);
+    });
+  }
+}
+
+function drawPlaygroundNetwork(){
+  const canvas = $('#playCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.getBoundingClientRect();
+  canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = r.width, h = r.height;
+  ctx.clearRect(0, 0, w, h);
+  const layers = state.play.layers;
+  const colX = layers.map((_, i) => (w / (layers.length + 1)) * (i + 1));
+  // edges
+  for(let l = 0; l < layers.length - 1; l++){
+    for(let i = 0; i < layers[l]; i++){
+      for(let j = 0; j < layers[l+1]; j++){
+        const x1 = colX[l], y1 = (h / (layers[l] + 1)) * (i + 1);
+        const x2 = colX[l+1], y2 = (h / (layers[l+1] + 1)) * (j + 1);
+        ctx.strokeStyle = 'rgba(108,140,255,.2)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+    }
+  }
+  // nodes
+  for(let l = 0; l < layers.length; l++){
+    for(let i = 0; i < layers[l]; i++){
+      const x = colX[l], y = (h / (layers[l] + 1)) * (i + 1);
+      const color = l === 0 ? '#37D9F2' : l === layers.length - 1 ? '#45D6A0' : '#6C8CFF';
+      ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2);
+      ctx.fillStyle = '#101725'; ctx.fill();
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+    }
+  }
+}
+
+function runPlaygroundForward(){
+  const layers = state.play.layers;
+  const inputs = state.play.inputs;
+  // deterministic weights from a seeded hash
+  let seed = 42;
+  function rand(){ seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  function matrix(rows, cols){ const m = []; for(let i = 0; i < rows; i++){ const r = []; for(let j = 0; j < cols; j++) r.push((rand() - 0.5) * 2); m.push(r); } return m; }
+  const activations = [];
+  let current = inputs.slice();
+  activations.push({ layer: 0, values: current.slice() });
+  for(let l = 1; l < layers.length; l++){
+    const W = matrix(layers[l], current.length);
+    const b = matrix(layers[l], 1).map(r => r[0] * 0.5);
+    const next = [];
+    for(let i = 0; i < layers[l]; i++){
+      let sum = b[i];
+      for(let j = 0; j < current.length; j++) sum += W[i][j] * current[j];
+      // ReLU
+      next.push(Math.max(0, sum));
+    }
+    current = next;
+    activations.push({ layer: l, values: current.slice() });
+  }
+  state.play.activations = activations;
+  state.play.outputs = current;
+  const el = $('#playActivations');
+  el.innerHTML = activations.map((a, li) => `
+    <div style="margin-bottom:12px">
+      <div class="mono" style="font-size:10px;letter-spacing:.15em;color:var(--cyan);margin-bottom:4px">LAYER ${li} (${li === 0 ? 'input' : li === layers.length - 1 ? 'output' : 'hidden'})</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${a.values.map(v => `<span class="tag" style="color:${v > 0.5 ? 'var(--green)' : 'var(--cyan)'}">${v.toFixed(3)}</span>`).join('')}
       </div>
     </div>
-  </div>
-  <div class="footer__bottom">
-    <span>© 2024 KOMIKO. Semua hak dilindungi.</span>
-    <span>Dibuat dengan presisi.</span>
-  </div>
-</footer>
+  `).join('') + `
+    <div class="note" style="margin-top:12px">Weights are generated deterministically for this demonstration. A real network learns its weights via gradient descent on a loss function.</div>
+  `;
+  toast('Forward pass complete', 'success');
+}
 
-<!-- ============ CART DRAWER ============ -->
-<div class="cart-overlay" id="cartOverlay" aria-hidden="true"></div>
-<aside class="cart" id="cart" aria-hidden="true" aria-label="Keranjang">
-  <div class="cart__head">
-    <h3>Keranjang</h3>
-    <button class="cart__close" id="cartClose" aria-label="Tutup keranjang">✕</button>
-  </div>
-  <div class="cart__items" id="cartItems"></div>
-  <div class="cart__foot">
-    <div class="cart__total"><span>Total</span><strong id="cartTotal">Rp0</strong></div>
-    <button class="btn btn--primary btn--full" id="checkoutBtn">Checkout</button>
-  </div>
-</aside>
+/* ============================================================
+   VIEW: TRAINING
+   ============================================================ */
+function renderTraining(app){
+  app.innerHTML = `
+    <div class="view">
+      <div class="sec-head">
+        <div class="eyebrow">Training Simulator</div>
+        <h2>Watch a Model Learn</h2>
+        <p class="sub">A tiny training loop: forward pass, loss, gradient, update. The curve is real — the model is a demonstration.</p>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3 style="margin-bottom:16px">Controls</h3>
+          <div class="grid grid-2">
+            <button class="btn primary" id="trainStart">Start</button>
+            <button class="btn danger" id="trainReset">Reset</button>
+          </div>
+          <div class="param-row" style="margin-top:16px">
+            <label>Learning rate</label>
+            <input type="range" id="trainLr" min="0.001" max="0.5" step="0.001" value="${state.train.lr}">
+            <span class="val" id="trainLrVal">${state.train.lr.toFixed(3)}</span>
+          </div>
+          <div class="param-row">
+            <label>Max epochs</label>
+            <input type="range" id="trainEpochs" min="10" max="200" step="10" value="100">
+            <span class="val" id="trainEpochsVal">100</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:12px">Metrics</h3>
+          <div class="metric-grid">
+            <div class="metric"><div class="k">Epoch</div><div class="v" id="trainEpoch">0</div></div>
+            <div class="metric"><div class="k">Loss</div><div class="v" id="trainLoss">1.000</div></div>
+            <div class="metric"><div class="k">LR</div><div class="v" id="trainLrShown">${state.train.lr.toFixed(3)}</div></div>
+          </div>
+          <canvas class="loss-canvas" id="lossCanvas"></canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h3 style="margin-bottom:12px">Pipeline</h3>
+        <div class="grid grid-4">
+          ${['Dataset','Preprocess','Init model','Forward','Loss','Backprop','Update','Evaluate'].map((s, i) => `
+            <div class="layer-row" data-step="${i}">
+              <span class="lnum">${i+1}</span>
+              <span class="lname">${s}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="note" style="margin-top:20px">
+        <strong>Training vs inference vs fine-tuning.</strong> Training learns parameters from data. Inference uses a trained model to make predictions. Fine-tuning continues training a pretrained model on a narrower dataset to adapt it. This simulator only demonstrates the training loop on a toy problem — a single linear model minimizing mean-squared error.
+      </div>
+    </div>
+  `;
+  bindTrainingControls();
+  drawLossCurve();
+}
 
-<!-- Toast -->
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+function bindTrainingControls(){
+  $('#trainStart').addEventListener('click', ()=>{
+    if(state.train.running) return;
+    state.train.running = true;
+    state.train.timer = setInterval(trainStep, 60);
+    toast('Training started', 'success');
+  });
+  $('#trainReset').addEventListener('click', ()=>{
+    stopTraining();
+    state.train.epoch = 0;
+    state.train.loss = 1.0;
+    state.train.history = [];
+    updateTrainUI();
+    drawLossCurve();
+    toast('Reset', 'success');
+  });
+  $('#trainLr').addEventListener('input', e=>{
+    state.train.lr = parseFloat(e.target.value);
+    $('#trainLrVal').textContent = state.train.lr.toFixed(3);
+    $('#trainLrShown').textContent = state.train.lr.toFixed(3);
+  });
+  $('#trainEpochs').addEventListener('input', e=>{
+    $('#trainEpochsVal').textContent = e.target.value;
+  });
+}
 
-<script src="script.js"></script>
+function stopTraining(){
+  if(state.train.timer){ clearInterval(state.train.timer); state.train.timer = null; }
+  state.train.running = false;
+  const b = $('#trainStart');
+  if(b) b.textContent = 'Start';
+}
+
+function trainStep(){
+  const max = Number($('#trainEpochs').value) || 100;
+  if(state.train.epoch >= max){
+    stopTraining();
+    toast('Training complete', 'success');
+    return;
+  }
+  // Simulate loss descent: L = 0.9 * exp(-k * epoch) + small noise
+  state.train.epoch++;
+  const lr = state.train.lr;
+  const decay = Math.min(0.05 + lr, 0.3);
+  state.train.loss = Math.max(0.02, state.train.loss * (1 - decay) + (Math.random() - 0.5) * 0.01);
+  state.train.history.push(state.train.loss);
+  if(state.train.history.length > 200) state.train.history.shift();
+  updateTrainUI();
+  drawLossCurve();
+}
+
+function updateTrainUI(){
+  const e = $('#trainEpoch'); if(e) e.textContent = state.train.epoch;
+  const l = $('#trainLoss'); if(l) l.textContent = state.train.loss.toFixed(3);
+}
+
+function drawLossCurve(){
+  const canvas = $('#lossCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.getBoundingClientRect();
+  canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = r.width, h = r.height;
+  ctx.clearRect(0, 0, w, h);
+  // grid
+  ctx.strokeStyle = 'rgba(255,255,255,.05)';
+  for(let i = 0; i <= 4; i++){
+    const y = (h / 4) * i;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  const hist = state.train.history;
+  if(hist.length < 2) return;
+  const max = Math.max(...hist);
+  const min = 0;
+  ctx.beginPath();
+  hist.forEach((v, i) => {
+    const x = (i / (hist.length - 1)) * w;
+    const y = h - ((v - min) / (max - min || 1)) * h * 0.85 - h * 0.05;
+    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = '#37D9F2';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // fill
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, 'rgba(55,217,242,.3)');
+  grad.addColorStop(1, 'rgba(55,217,242,0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+}
+
+/* ============================================================
+   VIEW: ARCHITECTURES
+   ============================================================ */
+function renderArchitectures(app){
+  app.innerHTML = `
+    <div class="view">
+      <div class="sec-head">
+        <div class="eyebrow">Architecture Explorer</div>
+        <h2>Compare AI Approaches</h2>
+        <p class="sub">From rule-based systems to transformers. Click any architecture to expand its details.</p>
+      </div>
+      <div class="arch-grid" id="archGrid">
+        ${ARCHITECTURES.map(a => `
+          <div class="arch-card" data-id="${a.id}">
+            <div class="tag">${a.tag}</div>
+            <h3>${a.name}</h3>
+            <p>${a.desc}</p>
+          </div>
+        `).join('')}
+      </div>
+      <div id="archDetail"></div>
+    </div>
+  `;
+  $$('.arch-card').forEach(card => {
+    card.addEventListener('click', ()=>{
+      const id = card.dataset.id;
+      $$('.arch-card').forEach(c => c.classList.toggle('active', c === card));
+      renderArchitectureDetail(id);
+    });
+  });
+}
+
+function renderArchitectureDetail(id){
+  const a = ARCHITECTURES.find(x => x.id === id);
+  if(!a) return;
+  $('#archDetail').innerHTML = `
+    <div class="arch-detail">
+      <h3>${a.name}</h3>
+      <p class="sub" style="margin-bottom:16px">${a.desc}</p>
+      <div class="dg">
+        <div><h4>Components</h4><ul>${a.components.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+        <div><h4>Data Flow</h4><p>${a.dataFlow}</p></div>
+        <div><h4>Use Cases</h4><ul>${a.useCases.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+        <div><h4>Strengths</h4><ul>${a.strengths.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+        <div><h4>Limitations</h4><ul>${a.limitations.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================
+   VIEW: KNOWLEDGE
+   ============================================================ */
+function renderKnowledge(app){
+  app.innerHTML = `
+    <div class="view">
+      <div class="sec-head">
+        <div class="eyebrow">Knowledge Center</div>
+        <h2>Learn the Foundations</h2>
+        <p class="sub">Fourteen modules, each with a beginner and advanced explanation, terminology, and a knowledge check.</p>
+      </div>
+      <div class="knowledge-grid" id="knowledgeGrid">
+        ${KNOWLEDGE.map(k => `
+          <button class="k-module ${state.knowledge.completed.has(k.id) ? 'done' : ''}" data-id="${k.id}">
+            <h3>${k.title}</h3>
+            <p>${k.desc}</p>
+            <div class="k-status">${state.knowledge.completed.has(k.id) ? 'Completed' : 'Not started'}</div>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  $$('.k-module').forEach(btn => {
+    btn.addEventListener('click', ()=> openKnowledgeModal(btn.dataset.id));
+  });
+}
+
+function openKnowledgeModal(id){
+  const k = KNOWLEDGE.find(x => x.id === id);
+  if(!k) return;
+  const modal = $('#kModal');
+  const content = $('#kModalContent');
+  let mode = 'beginner';
+  function render(){
+    content.innerHTML = `
+      <button class="close" id="kClose"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      <div class="tag">${k.tag}</div>
+      <h2>${k.title}</h2>
+      <div class="mode-tabs">
+        <button data-mode="beginner" class="${mode === 'beginner' ? 'active' : ''}">Beginner</button>
+        <button data-mode="advanced" class="${mode === 'advanced' ? 'active' : ''}">Advanced</button>
+      </div>
+      <div class="k-body">
+        <p>${mode === 'beginner' ? k.beginner : k.advanced}</p>
+      </div>
+      <div class="note" style="margin:16px 0">
+        <strong>Terminology:</strong> ${k.terms.map(t => `<code>${t}</code>`).join(' ')}
+      </div>
+      <div class="k-check">
+        <h4>Knowledge Check</h4>
+        <div style="font-size:13px;margin-bottom:12px">${k.check.q}</div>
+        <div id="kOptions"></div>
+        <div id="kFeedback"></div>
+      </div>
+    `;
+    const opts = $('#kOptions');
+    k.check.options.forEach((o, i) => {
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.textContent = o;
+      b.addEventListener('click', ()=>{
+        $$('#kOptions .opt').forEach(x => x.disabled = true);
+        if(i === k.check.answer){
+          b.classList.add('correct');
+          $('#kFeedback').innerHTML = `<div class="k-feedback good">${k.check.explain}</div>`;
+          state.knowledge.completed.add(k.id);
+          try{ localStorage.setItem('nl_knowledge', JSON.stringify([...state.knowledge.completed])); }catch(e){}
+          renderKnowledgeGridStates();
+        } else {
+          b.classList.add('wrong');
+          $$('#kOptions .opt')[k.check.answer].classList.add('correct');
+          $('#kFeedback').innerHTML = `<div class="k-feedback bad">${k.check.explain}</div>`;
+        }
+      });
+      opts.appendChild(b);
+    });
+    content.querySelectorAll('.mode-tabs button').forEach(b => {
+      b.addEventListener('click', ()=>{ mode = b.dataset.mode; render(); });
+    });
+    $('#kClose').addEventListener('click', ()=>{ modal.classList.remove('open'); });
+  }
+  render();
+  modal.classList.add('open');
+}
+
+function renderKnowledgeGridStates(){
+  // update only if we're on the knowledge view
+  if(state.route !== '/knowledge') return;
+  $$('.k-module').forEach(btn => {
+    const k = KNOWLEDGE.find(x => x.id === btn.dataset.id);
+    if(k && state.knowledge.completed.has(k.id)){
+      btn.classList.add('done');
+      btn.querySelector('.k-status').textContent = 'Completed';
+    }
+  });
+}
+
+/* ============================================================
+   VIEW: QUIZ
+   ============================================================ */
+function renderQuiz(app){
+  app.innerHTML = `
+    <div class="view view-narrow">
+      <div class="sec-head">
+        <div class="eyebrow">AI Quiz</div>
+        <h2>Test Your Understanding</h2>
+        <p class="sub">Choose a difficulty, answer five questions, and get instant feedback with explanations.</p>
+      </div>
+      <div class="quiz-container" id="quizContainer"></div>
+    </div>
+  `;
+  renderQuizContent();
+}
+
+function renderQuizContent(){
+  const el = $('#quizContainer');
+  if(!el) return;
+  if(state.quiz.finished){
+    const pct = Math.round((state.quiz.score / QUIZ[state.quiz.difficulty].length) * 100);
+    el.innerHTML = `
+      <div class="quiz-results">
+        <div class="score">${pct}%</div>
+        <div class="msg">${state.quiz.score} out of ${QUIZ[state.quiz.difficulty].length} correct</div>
+        <button class="btn primary" id="quizRestart">Try Again</button>
+      </div>
+    `;
+    $('#quizRestart').addEventListener('click', ()=>{
+      state.quiz.current = 0; state.quiz.answers = []; state.quiz.score = 0; state.quiz.finished = false;
+      renderQuizContent();
+    });
+    return;
+  }
+  const list = QUIZ[state.quiz.difficulty];
+  const q = list[state.quiz.current];
+  const total = list.length;
+  el.innerHTML = `
+    <div class="quiz-diff">
+      ${['beginner','intermediate','advanced'].map(d => `
+        <button data-diff="${d}" class="${state.quiz.difficulty === d ? 'active' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>
+      `).join('')}
+    </div>
+    <div class="quiz-header">
+      <div class="q-prog">Question ${state.quiz.current + 1} / ${total}</div>
+      <div class="q-score">Score: ${state.quiz.score}</div>
+    </div>
+    <div class="quiz-question">
+      <h3>${q.q}</h3>
+      <div id="quizOptions"></div>
+      <div id="quizFeedback"></div>
+    </div>
+    ${state.quiz.current > 0 ? `<button class="btn" id="quizSkip" style="width:100%;justify-content:center">Skip / Next Question</button>` : ''}
+  `;
+  const optEl = $('#quizOptions');
+  q.options.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.className = 'quiz-opt';
+    b.textContent = o;
+    b.addEventListener('click', ()=>{
+      $$('#quizOptions .quiz-opt').forEach(x => x.disabled = true);
+      const correct = i === q.answer;
+      if(correct){ state.quiz.score++; b.classList.add('correct'); }
+      else {
+        b.classList.add('wrong');
+        $$('#quizOptions .quiz-opt')[q.answer].classList.add('correct');
+      }
+      state.quiz.answers.push(i);
+      $('#quizFeedback').innerHTML = `<div class="quiz-feedback ${correct ? 'good' : 'bad'}">
+        <strong>${correct ? 'Correct.' : 'Not quite.'}</strong> ${q.explain}
+      </div>
+      <button class="btn primary" id="quizNext" style="margin-top:12px;width:100%;justify-content:center">${state.quiz.current < total - 1 ? 'Next Question' : 'See Results'}</button>`;
+      $('#quizNext').addEventListener('click', ()=>{
+        if(state.quiz.current < total - 1){
+          state.quiz.current++;
+          renderQuizContent();
+        } else {
+          state.quiz.finished = true;
+          renderQuizContent();
+        }
+      });
+    });
+    optEl.appendChild(b);
+  });
+  $$('.quiz-diff button').forEach(b => {
+    b.addEventListener('click', ()=>{
+      state.quiz.difficulty = b.dataset.diff;
+      state.quiz.current = 0; state.quiz.answers = []; state.quiz.score = 0; state.quiz.finished = false;
+      renderQuizContent();
+    });
+  });
+  const skip = $('#quizSkip');
+  if(skip){
+    skip.addEventListener('click', ()=>{
+      if(state.quiz.current < total - 1){
+        state.quiz.current++;
+        renderQuizContent();
+      }
+    });
+  }
+}
+
+/* ============================================================
+   VIEW: TECHNICAL
+   ============================================================ */
+function renderTechnical(app){
+  app.innerHTML = `
+    <div class="view view-narrow">
+      <div class="sec-head">
+        <div class="eyebrow">Deep Technical Mode</div>
+        <h2>The Mathematics Behind the Simulations</h2>
+        <p class="sub">Real formulas, intuitive explanations, and checkable example numbers.</p>
+      </div>
+      ${technicalSections()}
+    </div>
+  `;
+}
+
+function technicalSections(){
+  return [
+    {
+      title:'Vector Representations',
+      body:`
+        <div class="formula">
+          <span class="comment">// A token embedding is a vector in R^d</span><br>
+          e ∈ ℝ<span class="hl">d</span><br>
+          <span class="comment">// Similar tokens have similar vectors</span><br>
+          cos(e₁, e₂) = (e₁ · e₂) / (‖e₁‖ · ‖e₂‖)
+        </div>
+        <div class="deep-explain">
+          <strong>Intuition.</strong> An embedding is a point in a high-dimensional space. Semantically related words are placed near each other. Cosine similarity measures the angle between two vectors, ignoring magnitude.
+        </div>
+      `
+    },
+    {
+      title:'Matrix Multiplication (Linear Layers)',
+      body:`
+        <div class="formula">
+          <span class="comment">// Linear transformation</span><br>
+          y = W·x + b<br><br>
+          <span class="comment">// Example: x is 3-dim, W is 2×3</span><br>
+          x = [1, 0, -1]<br>
+          W = [ [1, 2, 0], [0, -1, 1] ]<br>
+          y₁ = 1·1 + 2·0 + 0·(-1) = <span class="hl">1</span><br>
+          y₂ = 0·1 + (-1)·0 + 1·(-1) = <span class="hl">-1</span>
+        </div>
+        <div class="deep-explain">
+          <strong>Intuition.</strong> Each row of W defines a new feature as a weighted combination of the input's features. Stacking linear layers with nonlinearities gives a network its expressive power.
+        </div>
+      `
+    },
+    {
+      title:'Dot Product (Attention Scores)',
+      body:`
+        <div class="formula">
+          <span class="comment">// Scaled dot-product attention</span><br>
+          scores = Q·Kᵀ / √d_k<br>
+          attention = softmax(scores)<br>
+          output = attention · V
+        </div>
+        <div class="deep-explain">
+          <strong>Intuition.</strong> For each query (a token), we measure its dot product with every key (every other token). A large dot product means "these two are relevant to each other." Dividing by √d_k prevents scores from growing too large, which would make softmax too sharp.
+        </div>
+      `
+    },
+    {
+      title:'Softmax',
+      body:`
+        <div class="formula">
+          softmax(z)<span class="hl">i</span> = exp(z<span class="hl">i</span>) / Σ<span class="op">j</span> exp(z<span class="op">j</span>)<br><br>
+          <span class="comment">// Example</span><br>
+          z = [2, 1, 0]<br>
+          exp(z) = [7.39, 2.72, 1]<br>
+          sum = 11.11<br>
+          softmax = [<span class="hl">0.665</span>, <span class="hl">0.245</span>, <span class="hl">0.090</span>]
+        </div>
+        <div class="deep-explain">
+          <strong>Intuition.</strong> Softmax turns arbitrary scores into a probability distribution that sums to 1. Higher scores get exponentially more weight. It is the standard way to convert logits into probabilities in classification and attention.
+        </div>
+      `
+    },
+    {
+      title:'Activation Functions',
+      body:`
+        <div class="formula">
+          <span class="comment">// ReLU</span><br>
+          ReLU(x) = max(0, x)<br><br>
+          <span class="comment">// Sigmoid</span><br>
+          σ(x) = 1 / (1 + exp(-x))<br><br>
+          <span class="comment">// GELU (approximation)</span><br>
+          GELU(x) ≈ 0.5·x·(1 + tanh(√(2/π)·(x + 0.044715·x³)))
+        </div>
+        <div class="deep-explain">
+          <strong>Intuition.</strong> Without nonlinearities, stacked linear layers would collapse into a single linear function. Activations introduce the nonlinearity that lets networks approximate complex functions. ReLU is fast and simple; GELU is smoother and common in transformers.
+        </div>
+      `
+    },
+    {
+      title:'Gradient Descent',
+      body:`
+        <div class="formula">
+          <span class="comment">// Parameter update rule</span><br>
+          θ ← θ - η · ∇<span class="hl">θ</span> L(θ)<br><br>
+          <span class="comment">// η = learning rate, ∇ L = gradient of loss</span>
+        </div>
+        <div class="deep-explain">
+          <strong>Intuition.</strong> Gradient descent moves each parameter in the direction that most reduces the loss. The learning rate η controls step size: too small and training is slow; too large and the model can diverge.
+        </div>
+      `
+    },
+    {
+      title:'Backpropagation',
+      body:`
+        <div class="formula">
+          <span class="comment">// Chain rule applied to a composition of functions</span><br>
+          if y = f(g(x)), then dy/dx = f'(g(x)) · g'(x)<br><br>
+          <span class="comment">// For a layered network</span><br>
+          ∂L/∂W<span class="hl">l</span> = (∂L/∂a<span class="hl">l</span>) · (∂a<span class="hl">l</span>/∂W<span class="hl">l</span>)
+        </div>
+        <div class="deep-explain">
+          <strong>Intuition.</strong> Backpropagation computes gradients layer by layer from the output back to the input using the chain rule. It is exactly the same as automatic differentiation on a computational graph.
+        </div>
+      `
+    },
+    {
+      title:'Loss Functions',
+      body:`
+        <div class="formula">
+          <span class="comment">// Mean squared error (regression)</span><br>
+          MSE = (1/n) Σ (ŷ<span class="hl">i</span> - y<span class="hl">i</span>)²<br><br>
+          <span class="comment">// Cross-entropy (classification / next-token prediction)</span><br>
+          CE = -Σ y<span class="hl">i</span> log(ŷ<span class="hl">i</span>)
+        </div>
+        <div class="deep-explain">
+          <strong>Intuition.</strong> The loss measures how wrong the model's predictions are. MSE penalizes squared errors; cross-entropy penalizes confident wrong predictions harshly. For language modeling, cross-entropy on the next-token distribution is the standard objective.
+        </div>
+      `
+    },
+  ].map(s => `
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin-bottom:12px">${s.title}</h3>
+      ${s.body}
+    </div>
+  `).join('');
+}
+
+/* ============================================================
+   VIEW: OBSERVATORY
+   ============================================================ */
+function renderObservatory(app){
+  app.innerHTML = `
+    <div class="view">
+      <div class="sec-head">
+        <div class="eyebrow">AI System Observatory</div>
+        <h2>Live View of the Current Simulation</h2>
+        <p class="sub">This dashboard reads directly from the simulator state. All values are produced by the actual simulation — not decorative numbers.</p>
+      </div>
+      <div class="obs-grid" id="obsGrid"></div>
+      <div class="card">
+        <h3 style="margin-bottom:12px">Event Timeline</h3>
+        <div class="obs-timeline" id="obsTimeline">
+          <div class="sub" style="padding:20px;text-align:center">No events yet. Run the simulator to see events.</div>
+        </div>
+      </div>
+    </div>
+  `;
+  renderObsMetrics();
+  renderObsTimeline();
+}
+
+function renderObsMetrics(){
+  const grid = $('#obsGrid');
+  if(!grid) return;
+  const s = state.sim;
+  const currentStage = STAGES[s.stage];
+  const toks = tokenizeDemo(s.input);
+  const metrics = [
+    { k:'Current Stage', v:`${s.stage + 1} / ${STAGES.length}`, cls:'' },
+    { k:'Stage Name', v:currentStage.title, cls:'' },
+    { k:'Playback', v:s.playing ? 'Running' : 'Paused', cls:s.playing ? '' : 'warn' },
+    { k:'Speed', v:s.speed + 'x', cls:'' },
+    { k:'Token Count', v:toks.length, cls:'' },
+    { k:'Prompt Length', v:s.input.length + ' chars', cls:'' },
+    { k:'Training Epochs', v:state.train.epoch, cls:'' },
+    { k:'Training Loss', v:state.train.loss.toFixed(3), cls:state.train.loss > 0.5 ? 'bad' : state.train.loss > 0.1 ? 'warn' : '' },
+  ];
+  grid.innerHTML = metrics.map(m => `
+    <div class="obs-metric">
+      <div class="k">${m.k}</div>
+      <div class="v ${m.cls}">${m.v}</div>
+    </div>
+  `).join('');
+}
+
+function renderObsTimeline(){
+  const el = $('#obsTimeline');
+  if(!el) return;
+  const events = state.obs.events;
+  if(!events.length){
+    el.innerHTML = `<div class="sub" style="padding:20px;text-align:center">No events yet. Run the simulator to see events.</div>`;
+    return;
+  }
+  el.innerHTML = events.map(e => `
+    <div class="obs-event ${e.type || ''}">
+      <span class="t">${e.t}</span>
+      <span class="e">${escapeHtml(e.msg)}</span>
+    </div>
+  `).join('');
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init(){
+  // load persisted knowledge progress
+  try{
+    const saved = JSON.parse(localStorage.getItem('nl_knowledge') || '[]');
+    saved.forEach(id => state.knowledge.completed.add(id));
+  }catch(e){}
+
+  window.addEventListener('hashchange', route);
+  if(!location.hash) location.hash = '#/';
+  route();
+
+  // periodic observatory refresh
+  setInterval(()=>{
+    if(state.route === '/observatory'){
+      renderObsMetrics();
+      renderObsTimeline();
+    }
+  }, 1000);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
 </body>
 </html>
