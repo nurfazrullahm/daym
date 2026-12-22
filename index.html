@@ -36,11 +36,24 @@ body{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:trans
   font-size:9px;letter-spacing:.3em;color:#7a8798;
   margin-top:5px;text-transform:uppercase;
 }
+#rendererTag{
+  position:fixed;top:14px;left:14px;z-index:10;
+  font-family:'Courier New',monospace;
+  font-size:9px;letter-spacing:.2em;
+  color:#7a8798;
+  padding:6px 10px;
+  background:rgba(0,0,0,.55);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:4px;
+  text-transform:uppercase;
+  pointer-events:none;
+}
 
 @media(max-width:600px){
   #fps{top:10px;right:10px;padding:8px 12px;min-width:76px}
   #fpsNum{font-size:28px}
   #fpsLbl{font-size:8px}
+  #rendererTag{top:10px;left:10px;font-size:8px;padding:5px 8px}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
@@ -54,26 +67,147 @@ body{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:trans
   <div id="fpsNum">—</div>
   <div id="fpsLbl">FPS</div>
 </div>
+<div id="rendererTag">—</div>
 
 <script>
 (function(){
 'use strict';
 
+/* ============================================================
+   DETEKSI WEBGL
+   ============================================================ */
 var canvas = document.getElementById('gl');
 var gl = null;
 try {
   gl = canvas.getContext('webgl', { antialias:false, depth:false, stencil:false, alpha:false, preserveDrawingBuffer:false, powerPreference:'high-performance' });
   if(!gl) gl = canvas.getContext('experimental-webgl', { antialias:false, depth:false, stencil:false, alpha:false });
-} catch(e){}
-if(!gl){
-  document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ff5c5c;font-family:monospace;font-size:12px;text-align:center;padding:20px">WebGL not available</div>';
-  return;
+} catch(e){ gl = null; }
+
+var tagEl = document.getElementById('rendererTag');
+var fpsNumEl = document.getElementById('fpsNum');
+var frameTimes = [];
+var currentFps = 0;
+
+function updateFPS(now){
+  frameTimes.push(now);
+  while(frameTimes.length && frameTimes[0] < now - 1000) frameTimes.shift();
+  var fps = frameTimes.length;
+  if(fps !== currentFps){
+    currentFps = fps;
+    if(fpsNumEl){
+      fpsNumEl.textContent = fps;
+      fpsNumEl.className = fps >= 30 ? '' : (fps >= 15 ? 'mid' : 'bad');
+    }
+  }
 }
 
-var VERT = 'attribute vec2 a_pos;\nvoid main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }\n';
+/* ============================================================
+   STATE
+   ============================================================ */
+var state = {
+  rs: 2.5,
+  spin: 0.4,
+  diskInner: 1.4,
+  diskOuter: 8.0,
+  diskDensity: 1.2,
+  diskTemp: 0.9,
+  diskThick: 1.0,
+  lensing: 1.2,
+  plasmaBright: 1.2,
+  time: 0,
+  camRotX: 0.20,
+  camRotY: 0.40,
+  camZoom: 1.0,
+  camTargetZoom: 1.0,
+  camDist: 24.0
+};
 
-function buildFragMain(precision){
-  return precision + '\n' + [
+function buildRotMatrix(rx, ry){
+  var cx = Math.cos(rx), sx = Math.sin(rx);
+  var cy = Math.cos(ry), sy = Math.sin(ry);
+  var m = new Float32Array(9);
+  m[0] = cy;   m[1] = sy * sx;  m[2] = sy * cx;
+  m[3] = 0;    m[4] = cx;       m[5] = -sx;
+  m[6] = -sy;  m[7] = cy * sx;  m[8] = cy * cx;
+  return m;
+}
+
+/* ============================================================
+   INPUT — drag orbit + wheel zoom (dipakai kedua renderer)
+   ============================================================ */
+var dragging = false, dragStart = { x:0, y:0 };
+canvas.addEventListener('mousedown', function(e){
+  dragging = true;
+  dragStart = { x: e.clientX, y: e.clientY };
+  e.preventDefault();
+});
+window.addEventListener('mousemove', function(e){
+  if(!dragging) return;
+  var dx = e.clientX - dragStart.x;
+  var dy = e.clientY - dragStart.y;
+  state.camRotY += dx * 0.007;
+  state.camRotX += dy * 0.007;
+  state.camRotX = Math.max(-1.3, Math.min(1.3, state.camRotX));
+  dragStart = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('mouseup', function(){ dragging = false; });
+canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+canvas.addEventListener('wheel', function(e){
+  e.preventDefault();
+  var d = e.deltaY > 0 ? 0.92 : 1.08;
+  state.camTargetZoom = Math.max(0.5, Math.min(2.6, state.camTargetZoom * d));
+}, { passive: false });
+
+var touchMode = null, touchStart = null, lastPinch = 0;
+canvas.addEventListener('touchstart', function(e){
+  if(e.touches.length === 1){ touchMode = 'rotate'; touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }
+  else if(e.touches.length === 2){
+    touchMode = 'pinch';
+    var dx = e.touches[0].clientX - e.touches[1].clientX;
+    var dy = e.touches[0].clientY - e.touches[1].clientY;
+    lastPinch = Math.hypot(dx, dy);
+  }
+  e.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchmove', function(e){
+  if(touchMode === 'rotate' && e.touches.length === 1){
+    var dx = e.touches[0].clientX - touchStart.x;
+    var dy = e.touches[0].clientY - touchStart.y;
+    state.camRotY += dx * 0.008;
+    state.camRotX += dy * 0.008;
+    state.camRotX = Math.max(-1.3, Math.min(1.3, state.camRotX));
+    touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  } else if(touchMode === 'pinch' && e.touches.length === 2){
+    var dx2 = e.touches[0].clientX - e.touches[1].clientX;
+    var dy2 = e.touches[0].clientY - e.touches[1].clientY;
+    var dist = Math.hypot(dx2, dy2);
+    state.camTargetZoom = Math.max(0.5, Math.min(2.6, state.camTargetZoom * (dist / lastPinch)));
+    lastPinch = dist;
+  }
+  e.preventDefault();
+}, { passive: false });
+canvas.addEventListener('touchend', function(){ touchMode = null; });
+
+/* ============================================================
+   ROUTING — WebGL kalau ada, Canvas 2D kalau tidak
+   ============================================================ */
+if(gl){
+  if(tagEl) tagEl.textContent = 'WEBGL · OMEGA';
+  startWebGL(gl);
+} else {
+  if(tagEl) tagEl.textContent = 'CANVAS 2D · FALLBACK';
+  startCanvas2D();
+}
+
+/* ============================================================
+   WEBGL PATH
+   ============================================================ */
+function startWebGL(gl){
+
+  var VERT = 'attribute vec2 a_pos;\nvoid main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }\n';
+
+  function buildFragMain(precision){
+    return precision + '\n' + [
 'precision highp float;',
 'uniform vec2  u_res;',
 'uniform float u_time;',
@@ -321,9 +455,9 @@ function buildFragMain(precision){
 '  gl_FragColor = vec4(col, 1.0);',
 '}'
 ].join('\n');
-}
+  }
 
-var FRAG_BRIGHT = [
+  var FRAG_BRIGHT = [
 'precision mediump float;',
 'uniform sampler2D u_tex;',
 'uniform vec2 u_res;',
@@ -335,9 +469,9 @@ var FRAG_BRIGHT = [
 '  float bright = max(0.0, lum - u_threshold) / max(lum, 1e-5);',
 '  gl_FragColor = vec4(c * bright, 1.0);',
 '}'
-].join('\n');
+  ].join('\n');
 
-var FRAG_BLUR = [
+  var FRAG_BLUR = [
 'precision mediump float;',
 'uniform sampler2D u_tex;',
 'uniform vec2 u_res;',
@@ -355,9 +489,9 @@ var FRAG_BLUR = [
 '  acc += texture2D(u_tex, uv + px *  3.0).rgb * 0.09;',
 '  gl_FragColor = vec4(acc, 1.0);',
 '}'
-].join('\n');
+  ].join('\n');
 
-var FRAG_COMPOSITE = [
+  var FRAG_COMPOSITE = [
 'precision mediump float;',
 'uniform sampler2D u_main;',
 'uniform sampler2D u_bloom;',
@@ -370,352 +504,427 @@ var FRAG_COMPOSITE = [
 '  c += b * u_bloomStrength;',
 '  gl_FragColor = vec4(c, 1.0);',
 '}'
-].join('\n');
+  ].join('\n');
 
-function compileShader(type, src){
-  var s = gl.createShader(type);
-  if(!s) return { error: 'createShader returned null' };
-  gl.shaderSource(s, src);
-  gl.compileShader(s);
-  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){
-    var log = gl.getShaderInfoLog(s) || 'unknown';
-    gl.deleteShader(s);
-    return { error: log };
+  function compileShader(type, src){
+    var s = gl.createShader(type);
+    if(!s) return { error: 'createShader returned null' };
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){
+      var log = gl.getShaderInfoLog(s) || 'unknown';
+      gl.deleteShader(s);
+      return { error: log };
+    }
+    return { shader: s };
   }
-  return { shader: s };
-}
-function buildProgram(vsrc, fsrc){
-  var vsR = compileShader(gl.VERTEX_SHADER, vsrc);
-  if(vsR.error) return { error: 'vertex: ' + vsR.error };
-  var fsR = compileShader(gl.FRAGMENT_SHADER, fsrc);
-  if(fsR.error){ gl.deleteShader(vsR.shader); return { error: 'fragment: ' + fsR.error }; }
-  var prog = gl.createProgram();
-  gl.attachShader(prog, vsR.shader);
-  gl.attachShader(prog, fsR.shader);
-  gl.linkProgram(prog);
-  if(!gl.getProgramParameter(prog, gl.LINK_STATUS)){
-    var log = gl.getProgramInfoLog(prog) || 'link failed';
-    gl.deleteProgram(prog);
+  function buildProgram(vsrc, fsrc){
+    var vsR = compileShader(gl.VERTEX_SHADER, vsrc);
+    if(vsR.error) return { error: 'vertex: ' + vsR.error };
+    var fsR = compileShader(gl.FRAGMENT_SHADER, fsrc);
+    if(fsR.error){ gl.deleteShader(vsR.shader); return { error: 'fragment: ' + fsR.error }; }
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vsR.shader);
+    gl.attachShader(prog, fsR.shader);
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog, gl.LINK_STATUS)){
+      var log = gl.getProgramInfoLog(prog) || 'link failed';
+      gl.deleteProgram(prog);
+      gl.deleteShader(vsR.shader);
+      gl.deleteShader(fsR.shader);
+      return { error: 'link: ' + log };
+    }
     gl.deleteShader(vsR.shader);
     gl.deleteShader(fsR.shader);
-    return { error: 'link: ' + log };
+    return { program: prog };
   }
-  gl.deleteShader(vsR.shader);
-  gl.deleteShader(fsR.shader);
-  return { program: prog };
-}
 
-var mainResult = buildProgram(VERT, buildFragMain('precision highp float;'));
-if(mainResult.error){
-  mainResult = buildProgram(VERT, buildFragMain('precision mediump float;'));
-}
-if(mainResult.error || !mainResult.program){
-  document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ff5c5c;font-family:monospace;font-size:12px;text-align:center;padding:20px">Shader compile failed. Try a different browser.</div>';
-  return;
-}
-var progMain = mainResult.program;
-var progBright = buildProgram(VERT, FRAG_BRIGHT).program;
-var progBlur = buildProgram(VERT, FRAG_BLUR).program;
-var progComposite = buildProgram(VERT, FRAG_COMPOSITE).program;
-
-var quad = gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
-
-var maxTexSize = 2048;
-try { maxTexSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048; } catch(e){}
-
-var U = {};
-['u_res','u_time','u_rot','u_zoom','u_steps','u_octaves','u_camDist',
- 'u_rs','u_spin','u_diskInner','u_diskOuter','u_diskDensity','u_diskTemp',
- 'u_diskThick','u_lensing','u_plasmaBright',
- 'u_stars','u_lensFlare','u_chromatic','u_volumetric','u_photonRing',
- 'u_shadowRays','u_nebula'
-].forEach(function(n){ U[n] = gl.getUniformLocation(progMain, n); });
-
-function createFBO(w, h){
-  var tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  var fb = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  return { fbo: fb, tex: tex, w: w, h: h };
-}
-function destroyFBO(f){
-  if(!f) return;
-  try { if(f.fbo) gl.deleteFramebuffer(f.fbo); } catch(e){}
-  try { if(f.tex) gl.deleteTexture(f.tex); } catch(e){}
-}
-
-var fboMain = null, fboBloomA = null, fboBloomB = null;
-var useFBOBloom = false;
-
-/* ============================================================
-   STATE — SUPERMASSIVE OMEGA
-   ============================================================ */
-var state = {
-  rs: 2.5,
-  spin: 0.4,
-  diskInner: 1.4,
-  diskOuter: 8.0,
-  diskDensity: 1.2,
-  diskTemp: 0.9,
-  diskThick: 1.0,
-  lensing: 1.2,
-  plasmaBright: 1.2,
-  stars: 1,
-  lensFlare: 1,
-  chromatic: 1,
-  volumetric: 1,
-  photonRing: 1,
-  shadowRays: 1,
-  nebula: 1,
-  time: 0,
-  camRotX: 0.20,
-  camRotY: 0.40,
-  camZoom: 1.0,
-  camTargetZoom: 1.0,
-  camDist: 24.0,
-  steps: 4096,
-  octaves: 24,
-  renderScale: 1.0
-};
-
-var canvasW = 0, canvasH = 0, offW = 0, offH = 0;
-function resize(){
-  var dpr = Math.min(window.devicePixelRatio || 1, 2);
-  var r = canvas.getBoundingClientRect();
-  canvasW = Math.max(1, Math.floor(r.width * dpr));
-  canvasH = Math.max(1, Math.floor(r.height * dpr));
-  canvas.width = canvasW;
-  canvas.height = canvasH;
-  computeRenderSize();
-}
-function computeRenderSize(){
-  offW = Math.max(64, Math.floor(canvasW * state.renderScale));
-  offH = Math.max(64, Math.floor(canvasH * state.renderScale));
-  try { gl.viewport(0, 0, offW, offH); } catch(e){}
-  useFBOBloom = !!progBright && !!progBlur && !!progComposite;
-  destroyFBO(fboMain); destroyFBO(fboBloomA); destroyFBO(fboBloomB);
-  fboMain = fboBloomA = fboBloomB = null;
-  if(useFBOBloom && offW <= maxTexSize && offH <= maxTexSize){
-    try {
-      fboMain = createFBO(offW, offH);
-      var bw = Math.max(1, Math.floor(offW / 4));
-      var bh = Math.max(1, Math.floor(offH / 4));
-      fboBloomA = createFBO(bw, bh);
-      fboBloomB = createFBO(bw, bh);
-    } catch(e){ useFBOBloom = false; }
+  var mainResult = buildProgram(VERT, buildFragMain('precision highp float;'));
+  if(mainResult.error){
+    mainResult = buildProgram(VERT, buildFragMain('precision mediump float;'));
   }
-}
-
-function buildRotMatrix(rx, ry){
-  var cx = Math.cos(rx), sx = Math.sin(rx);
-  var cy = Math.cos(ry), sy = Math.sin(ry);
-  var m = new Float32Array(9);
-  m[0] = cy;   m[1] = sy * sx;  m[2] = sy * cx;
-  m[3] = 0;    m[4] = cx;       m[5] = -sx;
-  m[6] = -sy;  m[7] = cy * sx;  m[8] = cy * cx;
-  return m;
-}
-
-var dragging = false, dragStart = { x:0, y:0 };
-canvas.addEventListener('mousedown', function(e){
-  dragging = true;
-  dragStart = { x: e.clientX, y: e.clientY };
-  e.preventDefault();
-});
-window.addEventListener('mousemove', function(e){
-  if(!dragging) return;
-  var dx = e.clientX - dragStart.x;
-  var dy = e.clientY - dragStart.y;
-  state.camRotY += dx * 0.007;
-  state.camRotX += dy * 0.007;
-  state.camRotX = Math.max(-1.3, Math.min(1.3, state.camRotX));
-  dragStart = { x: e.clientX, y: e.clientY };
-});
-window.addEventListener('mouseup', function(){ dragging = false; });
-canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
-canvas.addEventListener('wheel', function(e){
-  e.preventDefault();
-  var d = e.deltaY > 0 ? 0.92 : 1.08;
-  state.camTargetZoom = Math.max(0.5, Math.min(2.6, state.camTargetZoom * d));
-}, { passive: false });
-
-var touchMode = null, touchStart = null, lastPinch = 0;
-canvas.addEventListener('touchstart', function(e){
-  if(e.touches.length === 1){ touchMode = 'rotate'; touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }
-  else if(e.touches.length === 2){
-    touchMode = 'pinch';
-    var dx = e.touches[0].clientX - e.touches[1].clientX;
-    var dy = e.touches[0].clientY - e.touches[1].clientY;
-    lastPinch = Math.hypot(dx, dy);
+  if(mainResult.error || !mainResult.program){
+    // Shader gagal → fallback ke Canvas 2D
+    if(tagEl) tagEl.textContent = 'CANVAS 2D · FALLBACK';
+    startCanvas2D();
+    return;
   }
-  e.preventDefault();
-}, { passive: false });
-canvas.addEventListener('touchmove', function(e){
-  if(touchMode === 'rotate' && e.touches.length === 1){
-    var dx = e.touches[0].clientX - touchStart.x;
-    var dy = e.touches[0].clientY - touchStart.y;
-    state.camRotY += dx * 0.008;
-    state.camRotX += dy * 0.008;
-    state.camRotX = Math.max(-1.3, Math.min(1.3, state.camRotX));
-    touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  } else if(touchMode === 'pinch' && e.touches.length === 2){
-    var dx2 = e.touches[0].clientX - e.touches[1].clientX;
-    var dy2 = e.touches[0].clientY - e.touches[1].clientY;
-    var dist = Math.hypot(dx2, dy2);
-    state.camTargetZoom = Math.max(0.5, Math.min(2.6, state.camTargetZoom * (dist / lastPinch)));
-    lastPinch = dist;
-  }
-  e.preventDefault();
-}, { passive: false });
-canvas.addEventListener('touchend', function(){ touchMode = null; });
 
-/* ============================================================
-   LIVE FPS
-   ============================================================ */
-var fpsNumEl = document.getElementById('fpsNum');
-var frameTimes = [];
-var currentFps = 0;
-function updateFPS(now){
-  frameTimes.push(now);
-  while(frameTimes.length && frameTimes[0] < now - 1000) frameTimes.shift();
-  var fps = frameTimes.length;
-  if(fps !== currentFps){
-    currentFps = fps;
-    if(fpsNumEl){
-      fpsNumEl.textContent = fps;
-      fpsNumEl.className = fps >= 30 ? '' : (fps >= 15 ? 'mid' : 'bad');
+  var progMain = mainResult.program;
+  var progBright = buildProgram(VERT, FRAG_BRIGHT).program;
+  var progBlur = buildProgram(VERT, FRAG_BLUR).program;
+  var progComposite = buildProgram(VERT, FRAG_COMPOSITE).program;
+
+  var quad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+  var maxTexSize = 2048;
+  try { maxTexSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048; } catch(e){}
+
+  var U = {};
+  ['u_res','u_time','u_rot','u_zoom','u_steps','u_octaves','u_camDist',
+   'u_rs','u_spin','u_diskInner','u_diskOuter','u_diskDensity','u_diskTemp',
+   'u_diskThick','u_lensing','u_plasmaBright',
+   'u_stars','u_lensFlare','u_chromatic','u_volumetric','u_photonRing',
+   'u_shadowRays','u_nebula'
+  ].forEach(function(n){ U[n] = gl.getUniformLocation(progMain, n); });
+
+  function createFBO(w, h){
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { fbo: fb, tex: tex, w: w, h: h };
+  }
+  function destroyFBO(f){
+    if(!f) return;
+    try { if(f.fbo) gl.deleteFramebuffer(f.fbo); } catch(e){}
+    try { if(f.tex) gl.deleteTexture(f.tex); } catch(e){}
+  }
+
+  var fboMain = null, fboBloomA = null, fboBloomB = null;
+  var useFBOBloom = false;
+
+  state.steps = 4096;
+  state.octaves = 24;
+  state.renderScale = 1.0;
+
+  var canvasW = 0, canvasH = 0, offW = 0, offH = 0;
+  function resize(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var r = canvas.getBoundingClientRect();
+    canvasW = Math.max(1, Math.floor(r.width * dpr));
+    canvasH = Math.max(1, Math.floor(r.height * dpr));
+    canvas.width = canvasW;
+    canvas.height = canvasH;
+    computeRenderSize();
+  }
+  function computeRenderSize(){
+    offW = Math.max(64, Math.floor(canvasW * state.renderScale));
+    offH = Math.max(64, Math.floor(canvasH * state.renderScale));
+    try { gl.viewport(0, 0, offW, offH); } catch(e){}
+    useFBOBloom = !!progBright && !!progBlur && !!progComposite;
+    destroyFBO(fboMain); destroyFBO(fboBloomA); destroyFBO(fboBloomB);
+    fboMain = fboBloomA = fboBloomB = null;
+    if(useFBOBloom && offW <= maxTexSize && offH <= maxTexSize){
+      try {
+        fboMain = createFBO(offW, offH);
+        var bw = Math.max(1, Math.floor(offW / 4));
+        var bh = Math.max(1, Math.floor(offH / 4));
+        fboBloomA = createFBO(bw, bh);
+        fboBloomB = createFBO(bw, bh);
+      } catch(e){ useFBOBloom = false; }
     }
   }
+
+  var lastFrameTime = 0;
+  function renderLoop(now){
+    requestAnimationFrame(renderLoop);
+    var delta = (now - lastFrameTime) / 1000;
+    if(delta > 0.25) delta = 0.25;
+    lastFrameTime = now;
+    state.time += delta;
+    state.camRotY += 0.003;
+    state.camZoom += (state.camTargetZoom - state.camZoom) * 0.14;
+    updateFPS(now);
+    renderFrame(now);
+  }
+
+  function setupQuadAttrib(prog){
+    var aPos = gl.getAttribLocation(prog, 'a_pos');
+    if(aPos < 0) return false;
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+    return true;
+  }
+
+  function renderFrame(now){
+    var rot = buildRotMatrix(state.camRotX, state.camRotY);
+
+    if(useFBOBloom && fboMain){
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fboMain.fbo);
+      gl.viewport(0, 0, fboMain.w, fboMain.h);
+    } else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, offW, offH);
+    }
+
+    gl.useProgram(progMain);
+    setupQuadAttrib(progMain);
+    gl.uniform2f(U.u_res, offW, offH);
+    gl.uniform1f(U.u_time, state.time);
+    gl.uniformMatrix3fv(U.u_rot, false, rot);
+    gl.uniform1f(U.u_zoom, state.camZoom);
+    gl.uniform1i(U.u_steps, state.steps);
+    gl.uniform1i(U.u_octaves, state.octaves);
+    gl.uniform1f(U.u_camDist, state.camDist);
+    gl.uniform1f(U.u_rs, state.rs);
+    gl.uniform1f(U.u_spin, state.spin);
+    gl.uniform1f(U.u_diskInner, state.diskInner);
+    gl.uniform1f(U.u_diskOuter, state.diskOuter);
+    gl.uniform1f(U.u_diskDensity, state.diskDensity);
+    gl.uniform1f(U.u_diskTemp, state.diskTemp);
+    gl.uniform1f(U.u_diskThick, state.diskThick);
+    gl.uniform1f(U.u_lensing, state.lensing);
+    gl.uniform1f(U.u_plasmaBright, state.plasmaBright);
+    gl.uniform1f(U.u_stars, 1);
+    gl.uniform1f(U.u_lensFlare, 1);
+    gl.uniform1f(U.u_chromatic, 1);
+    gl.uniform1f(U.u_volumetric, 1);
+    gl.uniform1f(U.u_photonRing, 1);
+    gl.uniform1f(U.u_shadowRays, 1);
+    gl.uniform1f(U.u_nebula, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    if(useFBOBloom && fboBloomA && fboBloomB && progBright && progBlur && progComposite){
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA.fbo);
+      gl.viewport(0, 0, fboBloomA.w, fboBloomA.h);
+      gl.useProgram(progBright);
+      setupQuadAttrib(progBright);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fboMain.tex);
+      gl.uniform1i(gl.getUniformLocation(progBright, 'u_tex'), 0);
+      gl.uniform2f(gl.getUniformLocation(progBright, 'u_res'), fboBloomA.w, fboBloomA.h);
+      gl.uniform1f(gl.getUniformLocation(progBright, 'u_threshold'), 0.6);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomB.fbo);
+      gl.viewport(0, 0, fboBloomB.w, fboBloomB.h);
+      gl.useProgram(progBlur);
+      setupQuadAttrib(progBlur);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
+      gl.uniform1i(gl.getUniformLocation(progBlur, 'u_tex'), 0);
+      gl.uniform2f(gl.getUniformLocation(progBlur, 'u_res'), fboBloomB.w, fboBloomB.h);
+      gl.uniform2f(gl.getUniformLocation(progBlur, 'u_dir'), 1, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA.fbo);
+      gl.viewport(0, 0, fboBloomA.w, fboBloomA.h);
+      gl.useProgram(progBlur);
+      setupQuadAttrib(progBlur);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fboBloomB.tex);
+      gl.uniform1i(gl.getUniformLocation(progBlur, 'u_tex'), 0);
+      gl.uniform2f(gl.getUniformLocation(progBlur, 'u_res'), fboBloomA.w, fboBloomA.h);
+      gl.uniform2f(gl.getUniformLocation(progBlur, 'u_dir'), 0, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, offW, offH);
+      gl.useProgram(progComposite);
+      setupQuadAttrib(progComposite);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fboMain.tex);
+      gl.uniform1i(gl.getUniformLocation(progComposite, 'u_main'), 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
+      gl.uniform1i(gl.getUniformLocation(progComposite, 'u_bloom'), 1);
+      gl.uniform2f(gl.getUniformLocation(progComposite, 'u_res'), offW, offH);
+      gl.uniform1f(gl.getUniformLocation(progComposite, 'u_bloomStrength'), 0.85);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function(){ setTimeout(resize, 100); });
+  canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); }, false);
+  canvas.addEventListener('webglcontextrestored', function(){ location.reload(); }, false);
+  lastFrameTime = performance.now();
+  requestAnimationFrame(renderLoop);
 }
 
 /* ============================================================
-   RENDER LOOP
+   CANVAS 2D FALLBACK
+   Bukan raytracer penuh — tapi tetap: black hole, accretion disk
+   dengan gradasi warna, lensing ring, stars, rotasi, zoom.
    ============================================================ */
-var lastFrameTime = 0;
-function renderLoop(now){
+function startCanvas2D(){
+
+  var ctx = canvas.getContext('2d');
+  if(!ctx){
+    document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ff5c5c;font-family:monospace;font-size:12px;text-align:center;padding:20px">Canvas 2D not available</div>';
+    return;
+  }
+
+  var W = 0, H = 0, dpr = 1;
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function(){ setTimeout(resize, 100); });
+
+  // Bintang statis (dihitung sekali)
+  var stars = [];
+  for(var i = 0; i < 400; i++){
+    stars.push({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.2 + 0.3,
+      a: Math.random() * 0.6 + 0.2
+    });
+  }
+
+  var lastFrameTime = 0;
+
+  function renderLoop(now){
+    requestAnimationFrame(renderLoop);
+    var delta = (now - lastFrameTime) / 1000;
+    if(delta > 0.25) delta = 0.25;
+    lastFrameTime = now;
+    state.time += delta;
+    state.camRotY += 0.003;
+    state.camZoom += (state.camTargetZoom - state.camZoom) * 0.14;
+    updateFPS(now);
+    draw(now);
+  }
+
+  function draw(now){
+    // Background
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+
+    // Stars (parallax dengan rotasi)
+    var rotX = state.camRotX, rotY = state.camRotY;
+    for(var s = 0; s < stars.length; s++){
+      var st = stars[s];
+      var sx = (st.x + rotY * 0.02) % 1;
+      if(sx < 0) sx += 1;
+      var sy = (st.y + rotX * 0.02) % 1;
+      if(sy < 0) sy += 1;
+      ctx.fillStyle = 'rgba(255,255,255,' + st.a + ')';
+      ctx.beginPath();
+      ctx.arc(sx * W, sy * H, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    var cx = W / 2;
+    var cy = H / 2;
+    var scale = Math.min(W, H) * 0.08 * state.camZoom;
+    var rs = state.rs * scale;
+
+    // Nebula haze
+    var nebGrad = ctx.createRadialGradient(cx, cy, rs * 4, cx, cy, Math.max(W, H) * 0.7);
+    nebGrad.addColorStop(0, 'rgba(60, 30, 90, 0.15)');
+    nebGrad.addColorStop(0.5, 'rgba(40, 20, 60, 0.08)');
+    nebGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = nebGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Outer glow halo
+    var outerGlow = ctx.createRadialGradient(cx, cy, rs * 2, cx, cy, rs * 12);
+    outerGlow.addColorStop(0, 'rgba(255, 140, 60, 0.18)');
+    outerGlow.addColorStop(0.4, 'rgba(255, 90, 30, 0.08)');
+    outerGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = outerGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Accretion disk — ellipse ring, rotating
+    ctx.save();
+    ctx.translate(cx, cy);
+    var diskInner = state.diskInner * rs;
+    var diskOuter = state.diskOuter * rs;
+    var tilt = 0.35 + Math.sin(state.time * 0.2) * 0.05;
+
+    // Back half of disk (behind black hole)
+    ctx.save();
+    ctx.scale(1, tilt);
+    for(var k = 0; k < 3; k++){
+      var rOff = k * 0.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, diskOuter * (1 - rOff * 0.1), diskOuter * (1 - rOff * 0.1), 0, Math.PI, Math.PI * 2);
+      var gradBack = ctx.createLinearGradient(-diskOuter, 0, diskOuter, 0);
+      gradBack.addColorStop(0, 'rgba(255, 100, 40, 0.5)');
+      gradBack.addColorStop(0.5, 'rgba(255, 180, 90, 0.7)');
+      gradBack.addColorStop(1, 'rgba(255, 100, 40, 0.5)');
+      ctx.fillStyle = gradBack;
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Black hole core (event horizon)
+    ctx.beginPath();
+    ctx.arc(0, 0, rs, 0, Math.PI * 2);
+    var coreGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, rs);
+    coreGrad.addColorStop(0, '#000');
+    coreGrad.addColorStop(0.85, '#000');
+    coreGrad.addColorStop(1, 'rgba(0,0,0,0.9)');
+    ctx.fillStyle = coreGrad;
+    ctx.fill();
+
+    // Photon ring (thin bright ring right at horizon)
+    ctx.beginPath();
+    ctx.arc(0, 0, rs * 1.02, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 200, 130, 0.85)';
+    ctx.lineWidth = Math.max(1, rs * 0.03);
+    ctx.shadowColor = 'rgba(255, 200, 130, 0.8)';
+    ctx.shadowBlur = rs * 0.15;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Front half of disk
+    ctx.save();
+    ctx.scale(1, tilt);
+    for(var k2 = 0; k2 < 3; k2++){
+      var rOff2 = k2 * 0.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, diskOuter * (1 - rOff2 * 0.1), diskOuter * (1 - rOff2 * 0.1), 0, 0, Math.PI);
+      var gradFront = ctx.createLinearGradient(-diskOuter, 0, diskOuter, 0);
+      gradFront.addColorStop(0, 'rgba(255, 130, 50, 0.75)');
+      gradFront.addColorStop(0.5, 'rgba(255, 220, 160, 0.95)');
+      gradFront.addColorStop(1, 'rgba(255, 130, 50, 0.75)');
+      ctx.fillStyle = gradFront;
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Inner hot disk ring (bright white-hot)
+    ctx.beginPath();
+    ctx.arc(0, 0, diskInner * 1.05, 0, Math.PI * 2);
+    var innerGlow = ctx.createRadialGradient(0, 0, diskInner * 0.9, 0, 0, diskInner * 1.5);
+    innerGlow.addColorStop(0, 'rgba(255, 255, 240, 0)');
+    innerGlow.addColorStop(0.5, 'rgba(255, 240, 200, 0.5)');
+    innerGlow.addColorStop(1, 'rgba(255, 180, 100, 0)');
+    ctx.fillStyle = innerGlow;
+    ctx.fill();
+
+    // Gravitational lensing arcs (subtle)
+    ctx.strokeStyle = 'rgba(180, 160, 255, 0.15)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, rs * 3.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+
+    // Vignette
+    var vig = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.3, cx, cy, Math.max(W, H) * 0.8);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.7)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  lastFrameTime = performance.now();
   requestAnimationFrame(renderLoop);
-  var delta = (now - lastFrameTime) / 1000;
-  if(delta > 0.25) delta = 0.25;
-  lastFrameTime = now;
-  state.time += delta;
-  state.camRotY += 0.003;
-  state.camZoom += (state.camTargetZoom - state.camZoom) * 0.14;
-  updateFPS(now);
-  renderFrame(now);
 }
-
-function setupQuadAttrib(prog){
-  var aPos = gl.getAttribLocation(prog, 'a_pos');
-  if(aPos < 0) return false;
-  gl.enableVertexAttribArray(aPos);
-  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-  return true;
-}
-
-function renderFrame(now){
-  var rot = buildRotMatrix(state.camRotX, state.camRotY);
-
-  if(useFBOBloom && fboMain){
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fboMain.fbo);
-    gl.viewport(0, 0, fboMain.w, fboMain.h);
-  } else {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, offW, offH);
-  }
-
-  gl.useProgram(progMain);
-  setupQuadAttrib(progMain);
-  gl.uniform2f(U.u_res, offW, offH);
-  gl.uniform1f(U.u_time, state.time);
-  gl.uniformMatrix3fv(U.u_rot, false, rot);
-  gl.uniform1f(U.u_zoom, state.camZoom);
-  gl.uniform1i(U.u_steps, state.steps);
-  gl.uniform1i(U.u_octaves, state.octaves);
-  gl.uniform1f(U.u_camDist, state.camDist);
-  gl.uniform1f(U.u_rs, state.rs);
-  gl.uniform1f(U.u_spin, state.spin);
-  gl.uniform1f(U.u_diskInner, state.diskInner);
-  gl.uniform1f(U.u_diskOuter, state.diskOuter);
-  gl.uniform1f(U.u_diskDensity, state.diskDensity);
-  gl.uniform1f(U.u_diskTemp, state.diskTemp);
-  gl.uniform1f(U.u_diskThick, state.diskThick);
-  gl.uniform1f(U.u_lensing, state.lensing);
-  gl.uniform1f(U.u_plasmaBright, state.plasmaBright);
-  gl.uniform1f(U.u_stars, state.stars);
-  gl.uniform1f(U.u_lensFlare, state.lensFlare);
-  gl.uniform1f(U.u_chromatic, state.chromatic);
-  gl.uniform1f(U.u_volumetric, state.volumetric);
-  gl.uniform1f(U.u_photonRing, state.photonRing);
-  gl.uniform1f(U.u_shadowRays, state.shadowRays);
-  gl.uniform1f(U.u_nebula, state.nebula);
-  gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-  if(useFBOBloom && fboBloomA && fboBloomB && progBright && progBlur && progComposite){
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA.fbo);
-    gl.viewport(0, 0, fboBloomA.w, fboBloomA.h);
-    gl.useProgram(progBright);
-    setupQuadAttrib(progBright);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fboMain.tex);
-    gl.uniform1i(gl.getUniformLocation(progBright, 'u_tex'), 0);
-    gl.uniform2f(gl.getUniformLocation(progBright, 'u_res'), fboBloomA.w, fboBloomA.h);
-    gl.uniform1f(gl.getUniformLocation(progBright, 'u_threshold'), 0.6);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomB.fbo);
-    gl.viewport(0, 0, fboBloomB.w, fboBloomB.h);
-    gl.useProgram(progBlur);
-    setupQuadAttrib(progBlur);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
-    gl.uniform1i(gl.getUniformLocation(progBlur, 'u_tex'), 0);
-    gl.uniform2f(gl.getUniformLocation(progBlur, 'u_res'), fboBloomB.w, fboBloomB.h);
-    gl.uniform2f(gl.getUniformLocation(progBlur, 'u_dir'), 1, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA.fbo);
-    gl.viewport(0, 0, fboBloomA.w, fboBloomA.h);
-    gl.useProgram(progBlur);
-    setupQuadAttrib(progBlur);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fboBloomB.tex);
-    gl.uniform1i(gl.getUniformLocation(progBlur, 'u_tex'), 0);
-    gl.uniform2f(gl.getUniformLocation(progBlur, 'u_res'), fboBloomA.w, fboBloomA.h);
-    gl.uniform2f(gl.getUniformLocation(progBlur, 'u_dir'), 0, 1);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, offW, offH);
-    gl.useProgram(progComposite);
-    setupQuadAttrib(progComposite);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, fboMain.tex);
-    gl.uniform1i(gl.getUniformLocation(progComposite, 'u_main'), 0);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
-    gl.uniform1i(gl.getUniformLocation(progComposite, 'u_bloom'), 1);
-    gl.uniform2f(gl.getUniformLocation(progComposite, 'u_res'), offW, offH);
-    gl.uniform1f(gl.getUniformLocation(progComposite, 'u_bloomStrength'), 0.85);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-  }
-}
-
-resize();
-window.addEventListener('resize', resize);
-window.addEventListener('orientationchange', function(){ setTimeout(resize, 100); });
-canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); }, false);
-canvas.addEventListener('webglcontextrestored', function(){ location.reload(); }, false);
-lastFrameTime = performance.now();
-requestAnimationFrame(renderLoop);
 
 })();
 </script>
