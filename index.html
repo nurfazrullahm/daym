@@ -12,12 +12,48 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;overscroll-beha
 body{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;background:#000}
 #gl:active{cursor:grabbing}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+#fps{
+  position:fixed;top:14px;right:14px;z-index:10;
+  font-family:'Courier New',monospace;
+  padding:10px 16px;
+  background:rgba(0,0,0,.65);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:6px;
+  text-align:right;min-width:96px;
+  pointer-events:none;
+}
+#fpsNum{
+  font-size:36px;font-weight:700;line-height:1;
+  letter-spacing:-1.5px;
+  color:#4ade80;
+  text-shadow:0 0 18px currentColor;
+}
+#fpsNum.mid{color:#ffb347}
+#fpsNum.bad{color:#ff5c5c}
+#fpsLbl{
+  font-size:9px;letter-spacing:.3em;color:#7a8798;
+  margin-top:5px;text-transform:uppercase;
+}
+
+@media(max-width:600px){
+  #fps{top:10px;right:10px;padding:8px 12px;min-width:76px}
+  #fpsNum{font-size:28px}
+  #fpsLbl{font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
 </style>
 </head>
 <body>
 
 <canvas id="gl"></canvas>
+<div id="fps">
+  <div id="fpsNum">—</div>
+  <div id="fpsLbl">FPS</div>
+</div>
 
 <script>
 (function(){
@@ -29,7 +65,10 @@ try {
   gl = canvas.getContext('webgl', { antialias:false, depth:false, stencil:false, alpha:false, preserveDrawingBuffer:false, powerPreference:'high-performance' });
   if(!gl) gl = canvas.getContext('experimental-webgl', { antialias:false, depth:false, stencil:false, alpha:false });
 } catch(e){}
-if(!gl){ document.body.innerHTML = ''; return; }
+if(!gl){
+  document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ff5c5c;font-family:monospace;font-size:12px;text-align:center;padding:20px">WebGL not available</div>';
+  return;
+}
 
 var VERT = 'attribute vec2 a_pos;\nvoid main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }\n';
 
@@ -85,7 +124,7 @@ function buildFragMain(precision){
 '}',
 'float fbm(vec3 p){',
 '  float v = 0.0; float a = 0.5;',
-'  for(int i = 0; i < 24; i++){',
+'  for(int i = 0; i < 32; i++){',
 '    if(i >= u_octaves) break;',
 '    v += a * noise(p);',
 '    p *= 2.06;',
@@ -180,7 +219,7 @@ function buildFragMain(precision){
 '  vec3 pos = p + dir * 0.05;',
 '  vec3 vel = dir;',
 '  float trans = 1.0;',
-'  const int SHADOW_STEPS = 48;',
+'  const int SHADOW_STEPS = 64;',
 '  for(int i = 0; i < SHADOW_STEPS; i++){',
 '    float r = length(pos);',
 '    if(r < u_rs * 1.1) return 0.0;',
@@ -203,11 +242,11 @@ function buildFragMain(precision){
 '  float transmittance = 1.0;',
 '  bool captured = false;',
 '  float photonEnergy = 0.0;',
-'  const int MAX_STEPS = 4096;',
+'  const int MAX_STEPS = 5120;',
 '  for(int i = 0; i < MAX_STEPS; i++){',
 '    if(i >= u_steps) break;',
 '    if(transmittance < 0.02) break;',
-'    if(totalDist > 100.0) break;',
+'    if(totalDist > 120.0) break;',
 '    float r = length(pos);',
 '    if(r < u_rs){ captured = true; break; }',
 '    float dt = clamp(0.05 * r / u_rs, 0.008, 0.5);',
@@ -394,9 +433,6 @@ var U = {};
  'u_shadowRays','u_nebula'
 ].forEach(function(n){ U[n] = gl.getUniformLocation(progMain, n); });
 
-/* ============================================================
-   FBO
-   ============================================================ */
 function createFBO(w, h){
   var tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -421,10 +457,9 @@ var fboMain = null, fboBloomA = null, fboBloomB = null;
 var useFBOBloom = false;
 
 /* ============================================================
-   STATE — SUPERMASSIVE OMEGA, NO UI
+   STATE — SUPERMASSIVE OMEGA
    ============================================================ */
 var state = {
-  // Supermassive black hole (large rs, big disk)
   rs: 2.5,
   spin: 0.4,
   diskInner: 1.4,
@@ -447,15 +482,11 @@ var state = {
   camZoom: 1.0,
   camTargetZoom: 1.0,
   camDist: 24.0,
-  // OMEGA preset — super heavy
   steps: 4096,
   octaves: 24,
   renderScale: 1.0
 };
 
-/* ============================================================
-   RESIZE
-   ============================================================ */
 var canvasW = 0, canvasH = 0, offW = 0, offH = 0;
 function resize(){
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -484,9 +515,6 @@ function computeRenderSize(){
   }
 }
 
-/* ============================================================
-   ROTATION MATRIX
-   ============================================================ */
 function buildRotMatrix(rx, ry){
   var cx = Math.cos(rx), sx = Math.sin(rx);
   var cy = Math.cos(ry), sy = Math.sin(ry);
@@ -497,9 +525,6 @@ function buildRotMatrix(rx, ry){
   return m;
 }
 
-/* ============================================================
-   INPUT — drag orbit + wheel zoom
-   ============================================================ */
 var dragging = false, dragStart = { x:0, y:0 };
 canvas.addEventListener('mousedown', function(e){
   dragging = true;
@@ -554,7 +579,26 @@ canvas.addEventListener('touchmove', function(e){
 canvas.addEventListener('touchend', function(){ touchMode = null; });
 
 /* ============================================================
-   RENDER LOOP — auto-running
+   LIVE FPS
+   ============================================================ */
+var fpsNumEl = document.getElementById('fpsNum');
+var frameTimes = [];
+var currentFps = 0;
+function updateFPS(now){
+  frameTimes.push(now);
+  while(frameTimes.length && frameTimes[0] < now - 1000) frameTimes.shift();
+  var fps = frameTimes.length;
+  if(fps !== currentFps){
+    currentFps = fps;
+    if(fpsNumEl){
+      fpsNumEl.textContent = fps;
+      fpsNumEl.className = fps >= 30 ? '' : (fps >= 15 ? 'mid' : 'bad');
+    }
+  }
+}
+
+/* ============================================================
+   RENDER LOOP
    ============================================================ */
 var lastFrameTime = 0;
 function renderLoop(now){
@@ -565,6 +609,7 @@ function renderLoop(now){
   state.time += delta;
   state.camRotY += 0.003;
   state.camZoom += (state.camTargetZoom - state.camZoom) * 0.14;
+  updateFPS(now);
   renderFrame(now);
 }
 
@@ -664,9 +709,6 @@ function renderFrame(now){
   }
 }
 
-/* ============================================================
-   INIT — auto-run
-   ============================================================ */
 resize();
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', function(){ setTimeout(resize, 100); });
@@ -678,4 +720,4 @@ requestAnimationFrame(renderLoop);
 })();
 </script>
 </body>
-</html>
+</html>s
