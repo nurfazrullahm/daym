@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>BLACK HOLE LAB — OMEGA ∞</title>
-<meta name="description" content="Absolute-maximum black hole raytracer. 2048 ray steps, 20 noise octaves, FBO bloom, temporal accumulation, volumetric nebula.">
+<title>NOXIRA — Black Hole Simulator</title>
+<meta name="description" content="NOXIRA — Real-time Schwarzschild black hole raytracer. OMEGA preset: 2048 ray steps, 20 noise octaves, FBO bloom, volumetric nebula, shadow rays.">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -45,7 +45,6 @@ input,select{font-family:inherit}
 body.panels-hidden #app{grid-template-columns:0 1fr 0}
 body.panels-hidden .left,body.panels-hidden .right{display:none}
 
-/* ===== TOP BAR ===== */
 .top{grid-area:top;background:var(--panel-solid);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 14px;gap:14px;z-index:20;font-family:var(--font-mono);padding-top:var(--safe-top)}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.18em;font-size:11px;white-space:nowrap}
 .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:pulse 2s ease-in-out infinite;flex-shrink:0}
@@ -64,7 +63,6 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 .top-btn:active{background:rgba(77,212,240,.15)}
 .top-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
 
-/* ===== LEFT PANEL ===== */
 .left{grid-area:left;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-right:1px solid var(--line);overflow-y:auto;padding:12px 12px 20px;display:flex;flex-direction:column;gap:10px;z-index:15}
 .section{background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:6px;padding:10px 10px 8px}
 .section-title{font-family:var(--font-mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding-bottom:6px;border-bottom:1px solid var(--line);-webkit-tap-highlight-color:transparent}
@@ -101,7 +99,6 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 .q-preset-btn.omega.active{background:var(--red);color:#fff;border-color:var(--red);box-shadow:0 0 12px rgba(255,92,92,.6)}
 .preset-info{font-family:var(--font-mono);font-size:9px;color:var(--dim);margin-top:8px;line-height:1.6}
 
-/* ===== CENTER ===== */
 .center{grid-area:center;position:relative;overflow:hidden;background:#000;min-height:0}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 #gl:active{cursor:grabbing}
@@ -111,7 +108,6 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 .corner-btn:hover{border-color:var(--cyan);color:var(--cyan)}
 .corner-btn.active{background:var(--cyan);color:#000;border-color:var(--cyan)}
 
-/* ===== RIGHT PANEL ===== */
 .right{grid-area:right;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-left:1px solid var(--line);overflow-y:auto;padding:12px 12px 20px;display:flex;flex-direction:column;gap:10px;z-index:15}
 .data-row{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0;font-size:10px;border-bottom:1px solid rgba(255,255,255,.04);gap:8px}
 .data-row:last-child{border-bottom:none}
@@ -122,7 +118,6 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 .data-row .v.red{color:var(--red)}
 .data-row .v.green{color:var(--green)}
 
-/* ===== BOTTOM ===== */
 .bottom{grid-area:bottom;background:var(--panel-solid);border-top:1px solid var(--line);display:flex;align-items:stretch;padding:8px 14px;gap:14px;z-index:15;padding-bottom:calc(8px + var(--safe-bottom))}
 .bottom-section{display:flex;flex-direction:column;gap:6px;min-width:0}
 .bottom-section.playback{flex:0 0 auto}
@@ -154,7 +149,6 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 .perf-stats .v.mid{color:var(--amber)}
 .perf-stats .v.bad{color:var(--red)}
 
-/* ===== TOAST ===== */
 .toast-wrap{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);z-index:900;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;max-width:calc(100vw - 24px)}
 .toast{background:rgba(10,14,24,.95);border:1px solid var(--cyan);padding:8px 14px;border-radius:5px;font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;color:var(--text);animation:toastIn .25s var(--ease);max-width:340px;text-align:center;word-break:break-word}
 .toast.error{border-color:var(--red);color:var(--red)}
@@ -163,37 +157,23 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 @keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes toastOut{to{opacity:0;transform:translateY(10px)}}
 
-/* ===== START OVERLAY ===== */
 #startOverlay{position:fixed;inset:0;z-index:1000;background:radial-gradient(ellipse at 50% 40%,#1a0e05 0%,#000 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;transition:opacity .7s var(--ease),visibility .7s;overflow-y:auto;padding-top:calc(24px + var(--safe-top));padding-bottom:calc(24px + var(--safe-bottom))}
 #startOverlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
-#startOverlay h1{font-family:var(--font-mono);font-size:clamp(18px,4vw,32px);letter-spacing:.3em;font-weight:700;margin-bottom:14px;background:linear-gradient(90deg,#ff5c5c,#ffb347,#ff5c5c);-webkit-background-clip:text;background-clip:text;color:transparent;word-break:keep-all}
-#startOverlay .subtitle{font-family:var(--font-mono);font-size:10px;letter-spacing:.22em;color:var(--red);margin-bottom:22px;text-align:center}
+#startOverlay h1{font-family:var(--font-mono);font-size:clamp(20px,4.5vw,36px);letter-spacing:.35em;font-weight:700;margin-bottom:14px;background:linear-gradient(90deg,#ff5c5c,#ffb347,#ff5c5c);-webkit-background-clip:text;background-clip:text;color:transparent;word-break:keep-all}
+#startOverlay .subtitle{font-family:var(--font-mono);font-size:10px;letter-spacing:.22em;color:var(--red);margin-bottom:22px}
 #startOverlay p{font-size:12px;line-height:1.8;color:var(--muted);max-width:560px;margin-bottom:22px}
 #startOverlay .warning{background:rgba(255,92,92,.1);border:1px solid var(--red);border-radius:6px;padding:12px 16px;font-family:var(--font-mono);font-size:10px;color:var(--red);line-height:1.7;max-width:560px;margin-bottom:22px;text-align:left}
-#startBtn{padding:14px 38px;font-family:var(--font-mono);font-size:11px;letter-spacing:.24em;font-weight:700;background:#ff5c5c;color:#fff;border:none;border-radius:5px;transition:all .2s var(--ease);box-shadow:0 0 40px rgba(255,92,92,.55);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#startBtn{padding:16px 40px;font-family:var(--font-mono);font-size:12px;letter-spacing:.24em;font-weight:700;background:#ff5c5c;color:#fff;border:none;border-radius:5px;transition:all .2s var(--ease);box-shadow:0 0 40px rgba(255,92,92,.55);cursor:pointer;position:relative;z-index:2;pointer-events:auto}
 #startBtn:hover{transform:scale(1.05);box-shadow:0 0 60px rgba(255,92,92,.85)}
 #startBtn:active{transform:scale(.98)}
-#startBtn:focus-visible{outline:2px solid #ff5c5c;outline-offset:4px}
+#startBtn:focus-visible{outline:2px solid #fff;outline-offset:4px}
 #startOverlay .hint{font-family:var(--font-mono);font-size:9px;letter-spacing:.14em;color:var(--dim);margin-top:22px;line-height:1.8}
 #startOverlay .error-box{display:none;max-width:560px;padding:14px;background:rgba(255,92,92,.1);border:1px solid var(--red);border-radius:6px;margin-top:16px;font-family:var(--font-mono);font-size:10px;color:var(--red);line-height:1.7;text-align:left;white-space:pre-wrap;word-break:break-word}
 
-/* ===== RESPONSIVE — TABLET ===== */
-@media(max-width:1100px){
-  :root{--left-w:230px;--right-w:240px}
-}
-
-/* ===== RESPONSIVE — MOBILE (<= 900px) ===== */
+@media(max-width:1100px){:root{--left-w:230px;--right-w:240px}}
 @media(max-width:900px){
-  #app{
-    grid-template-columns:1fr;
-    grid-template-rows:var(--topbar-h) 1fr auto auto;
-    grid-template-areas:"top" "center" "bottom" "left";
-    height:100vh;height:100dvh;
-  }
-  .left{
-    border-right:none;border-top:1px solid var(--line);
-    max-height:36vh;padding:10px 12px;
-  }
+  #app{grid-template-columns:1fr;grid-template-rows:var(--topbar-h) 1fr auto auto;grid-template-areas:"top" "center" "bottom" "left";height:100vh;height:100dvh}
+  .left{border-right:none;border-top:1px solid var(--line);max-height:36vh;padding:10px 12px}
   .right{display:none}
   .top-status{display:none}
   .brand{font-size:10px;letter-spacing:.14em}
@@ -201,10 +181,7 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
   .fps-mini{font-size:11px;min-width:44px}
   body.panels-hidden #app{grid-template-columns:1fr;grid-template-rows:var(--topbar-h) 1fr auto 0}
   body.panels-hidden .left{display:none}
-  .bottom{
-    flex-wrap:wrap;
-    padding:6px 10px;gap:8px;
-  }
+  .bottom{flex-wrap:wrap;padding:6px 10px;gap:8px}
   .bottom-section.playback{flex:1 1 100%}
   .bottom-section.timeline{flex:1 1 auto}
   .bottom-section.perf{flex:1 1 100%;min-width:0}
@@ -216,8 +193,6 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
   .viewport-corner{top:8px;left:8px;gap:4px}
   .corner-btn{padding:5px 8px;font-size:8px}
 }
-
-/* ===== RESPONSIVE — SMALL PHONE (<= 480px) ===== */
 @media(max-width:480px){
   :root{--topbar-h:40px}
   .brand{font-size:9px;letter-spacing:.1em;gap:7px}
@@ -240,23 +215,16 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
   .q-preset-btn{padding:6px;font-size:9px}
   .viewport-corner{gap:3px}
   .corner-btn{padding:4px 6px;font-size:7px;letter-spacing:.06em}
-  .hud-top-right{font-size:10px}
   .toast-wrap{bottom:auto;top:60px;width:calc(100vw - 20px)}
   .toast{font-size:9px;padding:6px 10px;max-width:100%}
-  #startOverlay h1{font-size:16px;letter-spacing:.2em}
+  #startOverlay h1{font-size:18px;letter-spacing:.2em}
   #startOverlay .subtitle{font-size:8px}
   #startOverlay p{font-size:10px}
   #startOverlay .warning{font-size:9px;padding:10px 12px}
-  #startBtn{padding:12px 28px;font-size:10px;letter-spacing:.2em}
+  #startBtn{padding:14px 30px;font-size:11px;letter-spacing:.2em}
 }
-
-/* ===== RESPONSIVE — LANDSCAPE PHONE ===== */
 @media(max-width:900px) and (orientation:landscape){
-  #app{
-    grid-template-rows:var(--topbar-h) 1fr auto;
-    grid-template-areas:"top" "center" "bottom";
-    height:100vh;height:100dvh;
-  }
+  #app{grid-template-rows:var(--topbar-h) 1fr auto;grid-template-areas:"top" "center" "bottom";height:100vh;height:100dvh}
   .left{display:none}
   body:not(.panels-hidden) .left{display:flex;position:fixed;left:0;top:var(--topbar-h);bottom:0;width:230px;max-height:none;overflow-y:auto;z-index:30;border-right:1px solid var(--line)}
   .right{display:none}
@@ -268,8 +236,6 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
   .time-display{font-size:12px}
   .viewport-hint{display:none}
 }
-
-/* ===== RESPONSIVE — WIDE SCREEN ===== */
 @media(min-width:1600px){
   :root{--left-w:300px;--right-w:340px;--bottom-h:150px}
   body{font-size:13px}
@@ -287,8 +253,6 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
   .timeline-label{font-size:10px}
   .perf-stats{font-size:10px}
 }
-
-/* ===== RESPONSIVE — ULTRA WIDE ===== */
 @media(min-width:2200px){
   :root{--left-w:340px;--right-w:380px;--bottom-h:170px}
   body{font-size:14px}
@@ -301,7 +265,6 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
   .time-display{font-size:24px}
   .perf-canvas{height:80px}
 }
-
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
@@ -310,13 +273,13 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 <body>
 
 <div id="startOverlay">
-  <h1>BLACK HOLE LAB</h1>
-  <div class="subtitle">OMEGA ENGINE ∞ · v4.0 · ABSOLUTE MAXIMUM</div>
+  <h1>NOXIRA</h1>
+  <div class="subtitle">OMEGA ENGINE ∞ · BLACK HOLE SIMULATOR</div>
   <div class="warning">
-    ⚠ WARNING: OMEGA preset = 2048 ray steps × 20 octaves × 3 chromatic channels + volumetric nebula + shadow rays + FBO bloom + temporal accumulation. Expected FPS on mid-range GPU: 1–5 FPS. On high-end GPU: 10–25 FPS. Your device WILL get hot. This is intentional.
+    ⚠ WARNING: OMEGA preset = 2048 ray steps × 20 octaves × 3 chromatic channels + volumetric nebula + shadow rays + FBO bloom. Expected FPS on mid-range GPU: 1–5 FPS. On high-end GPU: 10–25 FPS. Your device WILL get hot.
   </div>
   <p>Real-time Schwarzschild geodesic raytracer at absolute maximum GPU load. Every feature enabled. Nothing throttled.</p>
-  <button id="startBtn">I UNDERSTAND — ENTER</button>
+  <button id="startBtn" type="button">I UNDERSTAND — ENTER</button>
   <div class="hint">
     DRAG: ORBIT · WHEEL/PINCH: ZOOM · SPACE: PLAY/PAUSE · SHIFT+SPACE: RESET VIEW · R: RESET · H: PANELS · F: FULLSCREEN
   </div>
@@ -325,7 +288,7 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 
 <div id="app">
   <div class="top">
-    <div class="brand"><span class="dot"></span>BLACK HOLE LAB</div>
+    <div class="brand"><span class="dot"></span>NOXIRA</div>
     <div class="top-status">
       <span>STATE</span><span class="st-val run" id="stState">READY</span>
       <span>·</span>
@@ -334,10 +297,10 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
     <div class="top-right">
       <span class="preset-badge" id="presetBadge">OMEGA</span>
       <span class="fps-mini good" id="fpsMini">— FPS</span>
-      <button class="top-btn" id="btnTogglePanels" title="Toggle panels (H)">
+      <button class="top-btn" id="btnTogglePanels" title="Toggle panels (H)" type="button">
         <svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16"/><rect x="14" y="4" width="7" height="16"/></svg>
       </button>
-      <button class="top-btn" id="btnFullscreen" title="Fullscreen (F)">
+      <button class="top-btn" id="btnFullscreen" title="Fullscreen (F)" type="button">
         <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
       </button>
     </div>
@@ -348,9 +311,9 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
   <div class="center">
     <canvas id="gl"></canvas>
     <div class="viewport-corner">
-      <button class="corner-btn" id="btnAutoOrbit">AUTO ORBIT</button>
-      <button class="corner-btn" id="btnCinematic">CINEMATIC</button>
-      <button class="corner-btn" id="btnResetCam">RESET CAM</button>
+      <button class="corner-btn" id="btnAutoOrbit" type="button">AUTO ORBIT</button>
+      <button class="corner-btn" id="btnCinematic" type="button">CINEMATIC</button>
+      <button class="corner-btn" id="btnResetCam" type="button">RESET CAM</button>
     </div>
     <div class="viewport-hint">DRAG: ORBIT · WHEEL: ZOOM · SPACE: PLAY/PAUSE</div>
   </div>
@@ -361,21 +324,21 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
     <div class="bottom-section playback">
       <div class="timeline-label">PLAYBACK</div>
       <div class="playback-row">
-        <button class="play-btn primary" id="btnPlay" title="Play/Pause (Space)">
+        <button class="play-btn primary" id="btnPlay" title="Play/Pause (Space)" type="button">
           <svg id="icoPlay" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
         </button>
-        <button class="play-btn" id="btnReset" title="Reset (R)">
+        <button class="play-btn" id="btnReset" title="Reset (R)" type="button">
           <svg viewBox="0 0 24 24" data-stroke="1"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
         </button>
-        <button class="play-btn" id="btnStep" title="Frame step (.)">
+        <button class="play-btn" id="btnStep" title="Frame step (.)" type="button">
           <svg viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><rect x="17" y="4" width="3" height="16"/></svg>
         </button>
         <div class="speed-group">
-          <button data-speed="0.25">.25×</button>
-          <button data-speed="0.5">.5×</button>
-          <button data-speed="1" class="active">1×</button>
-          <button data-speed="2">2×</button>
-          <button data-speed="4">4×</button>
+          <button data-speed="0.25" type="button">.25×</button>
+          <button data-speed="0.5" type="button">.5×</button>
+          <button data-speed="1" class="active" type="button">1×</button>
+          <button data-speed="2" type="button">2×</button>
+          <button data-speed="4" type="button">4×</button>
         </div>
       </div>
     </div>
@@ -416,7 +379,7 @@ function $$(s,c){ return Array.prototype.slice.call((c||document).querySelectorA
 function showError(msg){
   var eb = $('#errorBox');
   if(eb){ eb.style.display = 'block'; eb.textContent = 'ERROR:\n' + msg; }
-  if(window.console && console.error) console.error('[BHL]', msg);
+  if(window.console && console.error) console.error('[NOXIRA]', msg);
 }
 function toast(msg, type){
   var w = $('#toastWrap');
@@ -428,32 +391,80 @@ function toast(msg, type){
   setTimeout(function(){ t.classList.add('out'); setTimeout(function(){ t.remove(); }, 260); }, 2400);
 }
 
+/* ============================================================
+   GLOBAL STATE (declared early — used by fallback too)
+   ============================================================ */
 var canvas = $('#gl');
-if(!canvas){ showError('Canvas #gl not found'); return; }
-
 var gl = null;
-try {
-  gl = canvas.getContext('webgl', { antialias:false, depth:false, stencil:false, alpha:false, preserveDrawingBuffer:false, powerPreference:'high-performance' });
-  if(!gl) gl = canvas.getContext('experimental-webgl', { antialias:false, depth:false, stencil:false, alpha:false });
-} catch(e){
-  showError('WebGL context creation failed: ' + e.message);
-}
-if(!gl){
-  showError('WebGL not available. Try Chrome, Firefox, Safari, or Edge.');
-  return;
-}
-
 var gpuInfo = 'Unavailable';
-try {
-  var dbgExt = gl.getExtension('WEBGL_debug_renderer_info');
-  if(dbgExt){
-    var r = gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL);
-    if(r) gpuInfo = String(r).slice(0, 42);
-  }
-} catch(e){}
+var usingPrecision = 'highp';
+var progMain = null, progBright = null, progBlur = null, progComposite = null;
+var U = {};
+var quad = null;
+
+var state = {
+  rs: 1.0, spin: 0.0, diskInner: 1.6, diskOuter: 6.0,
+  diskDensity: 1.0, diskTemp: 1.0, diskThick: 1.0,
+  lensing: 1.0, plasmaBright: 1.0,
+  stars: 1, lensFlare: 1, chromatic: 1, volumetric: 1,
+  photonRing: 1, shadowRays: 1, nebula: 1, bloom: 1,
+  running: false, paused: false, time: 0, timeScale: 1,
+  camRotX: 0.18, camRotY: 0.40, camZoom: 1.0, camTargetZoom: 1.0,
+  camDist: 14.0, autoOrbit: false, cinematic: false,
+  preset: 'omega', renderScale: 1.0, adaptive: false,
+  fps: 0, fpsAvg: 0, fpsMin: 999, frameMs: 16,
+  frameTimes: [], fpsHistory: [], scoreStart: 0,
+  explainMode: 'beginner', lastExplainKey: 'rs'
+};
+
+var PRESETS = {
+  low:     { renderScale: 0.50, steps: 64,   octaves: 3,  bloom: false, shadow: 0, nebula: 0 },
+  medium:  { renderScale: 0.65, steps: 120,  octaves: 4,  bloom: false, shadow: 0, nebula: 0 },
+  high:    { renderScale: 0.85, steps: 240,  octaves: 6,  bloom: false, shadow: 0, nebula: 0 },
+  ultra:   { renderScale: 1.00, steps: 512,  octaves: 10, bloom: true,  shadow: 1, nebula: 1 },
+  omega:   { renderScale: 1.00, steps: 2048, octaves: 20, bloom: true,  shadow: 1, nebula: 1 }
+};
+
+var SCENARIOS = {
+  stellar:      { name:'Stellar Black Hole',      params:{ rs:1.0, spin:0.0,  diskInner:1.8, diskOuter:5.5, diskDensity:0.8, diskTemp:1.0, diskThick:0.8, lensing:1.0, plasmaBright:0.9 }, camDist:14, camZoom:1.0 },
+  supermassive: { name:'Supermassive Black Hole', params:{ rs:2.5, spin:0.4,  diskInner:1.4, diskOuter:8.0, diskDensity:1.2, diskTemp:0.8, diskThick:1.0, lensing:1.2, plasmaBright:1.1 }, camDist:22, camZoom:1.0 },
+  kerr:         { name:'Rotating Kerr Black Hole',params:{ rs:1.5, spin:0.85, diskInner:1.3, diskOuter:7.0, diskDensity:1.1, diskTemp:1.1, diskThick:0.9, lensing:1.15,plasmaBright:1.2 }, camDist:16, camZoom:1.0 },
+  extremeSpin:  { name:'Extreme Spin (a/M = 0.99)',params:{ rs:1.5, spin:0.99, diskInner:1.1, diskOuter:7.0, diskDensity:1.3, diskTemp:1.2, diskThick:0.7, lensing:1.3, plasmaBright:1.3 }, camDist:15, camZoom:1.0 },
+  bright:       { name:'Bright Accretion Disk',   params:{ rs:1.5, spin:0.2,  diskInner:1.5, diskOuter:6.5, diskDensity:1.6, diskTemp:1.4, diskThick:1.1, lensing:1.0, plasmaBright:1.5 }, camDist:15, camZoom:1.0 },
+  isolated:     { name:'Isolated Black Hole',     params:{ rs:1.2, spin:0.0,  diskInner:1.8, diskOuter:5.0, diskDensity:0.0, diskTemp:1.0, diskThick:0.5, lensing:1.4, plasmaBright:0.0 }, camDist:12, camZoom:1.1 },
+  lensing:      { name:'Gravitational Lensing Experiment', params:{ rs:1.8, spin:0.0, diskInner:2.0, diskOuter:4.0, diskDensity:0.5, diskTemp:0.6, diskThick:0.5, lensing:1.8, plasmaBright:0.7 }, camDist:13, camZoom:1.1 }
+};
 
 /* ============================================================
-   SHADERS
+   WEBGL INIT (never return early — always continue to UI init)
+   ============================================================ */
+var webglReady = false;
+if(canvas){
+  try {
+    gl = canvas.getContext('webgl', { antialias:false, depth:false, stencil:false, alpha:false, preserveDrawingBuffer:false, powerPreference:'high-performance' });
+    if(!gl) gl = canvas.getContext('experimental-webgl', { antialias:false, depth:false, stencil:false, alpha:false });
+    if(gl) webglReady = true;
+  } catch(e){
+    showError('WebGL context creation failed: ' + e.message);
+  }
+} else {
+  showError('Canvas #gl not found');
+}
+
+if(webglReady){
+  try {
+    var dbgExt = gl.getExtension('WEBGL_debug_renderer_info');
+    if(dbgExt){
+      var renderer = gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL);
+      if(renderer) gpuInfo = String(renderer).slice(0, 42);
+    }
+  } catch(e){}
+} else {
+  showError('WebGL is not available in this browser.\nTry Chrome, Firefox, Safari, or Edge.\nIf you are on a headless/remote environment, WebGL may be disabled.');
+}
+
+/* ============================================================
+   SHADER SOURCE
    ============================================================ */
 var VERT = 'attribute vec2 a_pos;\nvoid main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }\n';
 
@@ -600,16 +611,13 @@ function buildFragMain(precision){
 '  }',
 '  return col;',
 '}',
-'',
-'// Shadow ray: trace from disk point toward light source; returns occlusion factor',
 'float shadowRay(vec3 p){',
 '  if(u_shadowRays < 0.5) return 1.0;',
-'  // light source at infinity along +Y direction (simplified)',
 '  vec3 dir = normalize(vec3(0.3, 1.0, 0.2));',
 '  vec3 pos = p + dir * 0.05;',
 '  vec3 vel = dir;',
 '  float trans = 1.0;',
-'  const int SHADOW_STEPS = 40;',
+'  const int SHADOW_STEPS = 32;',
 '  for(int i = 0; i < SHADOW_STEPS; i++){',
 '    float r = length(pos);',
 '    if(r < u_rs * 1.1) return 0.0;',
@@ -624,7 +632,6 @@ function buildFragMain(precision){
 '  }',
 '  return trans;',
 '}',
-'',
 'vec3 traceRay(vec3 ro, vec3 rd){',
 '  vec3 pos = ro;',
 '  vec3 vel = rd;',
@@ -680,7 +687,6 @@ function buildFragMain(precision){
 '  col += vec3(1.0, 0.85, 0.65) * photonEnergy * 2.5;',
 '  return col;',
 '}',
-'',
 'void main(){',
 '  vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / u_res.y;',
 '  vec3 roBase = vec3(0.0, 0.0, u_camDist);',
@@ -717,11 +723,8 @@ function buildFragMain(precision){
 ].join('\n');
 }
 
-/* ============================================================
-   BLOOM SHADER — bright pass + blur (2-pass for bloom)
-   ============================================================ */
 var FRAG_BRIGHT = [
-'precision highp float;',
+'precision mediump float;',
 'uniform sampler2D u_tex;',
 'uniform vec2 u_res;',
 'uniform float u_threshold;',
@@ -735,7 +738,7 @@ var FRAG_BRIGHT = [
 ].join('\n');
 
 var FRAG_BLUR = [
-'precision highp float;',
+'precision mediump float;',
 'uniform sampler2D u_tex;',
 'uniform vec2 u_res;',
 'uniform vec2 u_dir;',
@@ -743,21 +746,19 @@ var FRAG_BLUR = [
 '  vec2 uv = gl_FragCoord.xy / u_res;',
 '  vec2 px = u_dir / u_res;',
 '  vec3 acc = vec3(0.0);',
-'  acc += texture2D(u_tex, uv + px * -4.0).rgb * 0.05;',
 '  acc += texture2D(u_tex, uv + px * -3.0).rgb * 0.09;',
-'  acc += texture2D(u_tex, uv + px * -2.0).rgb * 0.12;',
-'  acc += texture2D(u_tex, uv + px * -1.0).rgb * 0.15;',
-'  acc += texture2D(u_tex, uv).rgb * 0.18;',
-'  acc += texture2D(u_tex, uv + px *  1.0).rgb * 0.15;',
-'  acc += texture2D(u_tex, uv + px *  2.0).rgb * 0.12;',
+'  acc += texture2D(u_tex, uv + px * -2.0).rgb * 0.15;',
+'  acc += texture2D(u_tex, uv + px * -1.0).rgb * 0.21;',
+'  acc += texture2D(u_tex, uv).rgb * 0.25;',
+'  acc += texture2D(u_tex, uv + px *  1.0).rgb * 0.21;',
+'  acc += texture2D(u_tex, uv + px *  2.0).rgb * 0.15;',
 '  acc += texture2D(u_tex, uv + px *  3.0).rgb * 0.09;',
-'  acc += texture2D(u_tex, uv + px *  4.0).rgb * 0.05;',
 '  gl_FragColor = vec4(acc, 1.0);',
 '}'
 ].join('\n');
 
 var FRAG_COMPOSITE = [
-'precision highp float;',
+'precision mediump float;',
 'uniform sampler2D u_main;',
 'uniform sampler2D u_bloom;',
 'uniform vec2 u_res;',
@@ -772,11 +773,11 @@ var FRAG_COMPOSITE = [
 ].join('\n');
 
 /* ============================================================
-   COMPILE
+   COMPILE HELPERS
    ============================================================ */
 function compileShader(type, src){
   var s = gl.createShader(type);
-  if(!s) return null;
+  if(!s) return { error: 'createShader returned null' };
   gl.shaderSource(s, src);
   gl.compileShader(s);
   if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){
@@ -784,63 +785,77 @@ function compileShader(type, src){
     gl.deleteShader(s);
     return { error: log };
   }
-  return s;
+  return { shader: s };
 }
 
 function buildProgram(vsrc, fsrc){
-  var vs = compileShader(gl.VERTEX_SHADER, vsrc);
-  if(!vs || vs.error) return { error: 'vertex: ' + (vs ? vs.error : 'fail') };
-  var fs = compileShader(gl.FRAGMENT_SHADER, fsrc);
-  if(!fs || fs.error){ gl.deleteShader(vs); return { error: 'fragment: ' + (fs ? fs.error : 'fail') }; }
+  var vsR = compileShader(gl.VERTEX_SHADER, vsrc);
+  if(vsR.error) return { error: 'vertex: ' + vsR.error };
+  var fsR = compileShader(gl.FRAGMENT_SHADER, fsrc);
+  if(fsR.error){ gl.deleteShader(vsR.shader); return { error: 'fragment: ' + fsR.error }; }
   var prog = gl.createProgram();
-  gl.attachShader(prog, vs);
-  gl.attachShader(prog, fs);
+  gl.attachShader(prog, vsR.shader);
+  gl.attachShader(prog, fsR.shader);
   gl.linkProgram(prog);
   if(!gl.getProgramParameter(prog, gl.LINK_STATUS)){
-    var log = gl.getProgramInfoLog(prog) || 'link fail';
-    gl.deleteProgram(prog); gl.deleteShader(vs); gl.deleteShader(fs);
+    var log = gl.getProgramInfoLog(prog) || 'link failed';
+    gl.deleteProgram(prog);
+    gl.deleteShader(vsR.shader);
+    gl.deleteShader(fsR.shader);
     return { error: 'link: ' + log };
   }
-  gl.deleteShader(vs); gl.deleteShader(fs);
+  gl.deleteShader(vsR.shader);
+  gl.deleteShader(fsR.shader);
   return { program: prog };
 }
 
-/* Main program (with precision fallback) */
-var mainResult = buildProgram(VERT, buildFragMain('precision highp float;'));
-var usingPrecision = 'highp';
-if(mainResult.error){
-  mainResult = buildProgram(VERT, buildFragMain('precision mediump float;'));
-  usingPrecision = 'mediump';
-}
-if(mainResult.error || !mainResult.program){
-  showError('Main shader compile failed:\n' + (mainResult.error || 'unknown'));
-  window.__BHL_FAILED = true;
-  try { initUIOnly(); } catch(e){ showError('UI-only init failed: ' + e.message); }
-  return;
-}
-var progMain = mainResult.program;
-
-var progBright = buildProgram(VERT, FRAG_BRIGHT).program;
-var progBlur = buildProgram(VERT, FRAG_BLUR).program;
-var progComposite = buildProgram(VERT, FRAG_COMPOSITE).program;
-
 /* ============================================================
-   QUAD + ATTRIBUTES
+   INIT WEBGL (only if webglReady)
    ============================================================ */
-var quad = gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+var maxTexSize = 2048;
+var fboMain = null, fboBloomA = null, fboBloomB = null;
+var useFBOBloom = false;
 
-function setupQuadAttrib(prog){
-  var aPos = gl.getAttribLocation(prog, 'a_pos');
-  if(aPos < 0) return false;
-  gl.enableVertexAttribArray(aPos);
-  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-  return true;
+if(webglReady){
+  var mainResult = buildProgram(VERT, buildFragMain('precision highp float;'));
+  usingPrecision = 'highp';
+  if(mainResult.error){
+    mainResult = buildProgram(VERT, buildFragMain('precision mediump float;'));
+    usingPrecision = 'mediump';
+  }
+  if(mainResult.error || !mainResult.program){
+    showError('Main shader compile failed in highp and mediump:\n' + (mainResult.error || 'unknown') +
+      '\n\nThe GPU driver may not support some GLSL features required by OMEGA preset.\n' +
+      'You can still use the UI. Try a different browser or reduce preset.');
+    progMain = null;
+  } else {
+    progMain = mainResult.program;
+    try { maxTexSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048; } catch(e){}
+
+    // bloom programs (optional — if they fail, bloom just won't run)
+    try {
+      var r1 = buildProgram(VERT, FRAG_BRIGHT); progBright = r1.program || null;
+      var r2 = buildProgram(VERT, FRAG_BLUR); progBlur = r2.program || null;
+      var r3 = buildProgram(VERT, FRAG_COMPOSITE); progComposite = r3.program || null;
+    } catch(e){ progBright = progBlur = progComposite = null; }
+
+    // quad
+    quad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+    // uniforms
+    ['u_res','u_time','u_rot','u_zoom','u_steps','u_octaves','u_camDist',
+     'u_rs','u_spin','u_diskInner','u_diskOuter','u_diskDensity','u_diskTemp',
+     'u_diskThick','u_lensing','u_plasmaBright',
+     'u_stars','u_lensFlare','u_chromatic','u_volumetric','u_photonRing',
+     'u_shadowRays','u_nebula'
+    ].forEach(function(n){ U[n] = gl.getUniformLocation(progMain, n); });
+  }
 }
 
 /* ============================================================
-   FBO HELPERS (for bloom)
+   FBO HELPERS
    ============================================================ */
 function createFBO(w, h){
   var tex = gl.createTexture();
@@ -858,17 +873,13 @@ function createFBO(w, h){
 }
 function destroyFBO(f){
   if(!f) return;
-  if(f.fbo) gl.deleteFramebuffer(f.fbo);
-  if(f.tex) gl.deleteTexture(f.tex);
+  try { if(f.fbo) gl.deleteFramebuffer(f.fbo); } catch(e){}
+  try { if(f.tex) gl.deleteTexture(f.tex); } catch(e){}
 }
-
-var fboMain = null, fboBloomA = null, fboBloomB = null;
-var useFBOBloom = false;
-
 function recreateFBOs(w, h){
   destroyFBO(fboMain); destroyFBO(fboBloomA); destroyFBO(fboBloomB);
-  fboMain = null; fboBloomA = null; fboBloomB = null;
-  if(!useFBOBloom) return;
+  fboMain = fboBloomA = fboBloomB = null;
+  if(!webglReady || !useFBOBloom) return;
   if(w > maxTexSize || h > maxTexSize) return;
   try {
     fboMain = createFBO(w, h);
@@ -881,55 +892,16 @@ function recreateFBOs(w, h){
   }
 }
 
-/* ============================================================
-   UNIFORMS
-   ============================================================ */
-var U = {};
-['u_res','u_time','u_rot','u_zoom','u_steps','u_octaves','u_camDist',
- 'u_rs','u_spin','u_diskInner','u_diskOuter','u_diskDensity','u_diskTemp',
- 'u_diskThick','u_lensing','u_plasmaBright',
- 'u_stars','u_lensFlare','u_chromatic','u_volumetric','u_photonRing',
- 'u_shadowRays','u_nebula'
-].forEach(function(n){ U[n] = gl.getUniformLocation(progMain, n); });
+function setupQuadAttrib(prog){
+  var aPos = gl.getAttribLocation(prog, 'a_pos');
+  if(aPos < 0) return false;
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+  return true;
+}
 
 /* ============================================================
-   STATE
-   ============================================================ */
-var state = {
-  rs: 1.0, spin: 0.0, diskInner: 1.6, diskOuter: 6.0,
-  diskDensity: 1.0, diskTemp: 1.0, diskThick: 1.0,
-  lensing: 1.0, plasmaBright: 1.0,
-  stars: 1, lensFlare: 1, chromatic: 1, volumetric: 1,
-  photonRing: 1, shadowRays: 1, nebula: 1, bloom: 1,
-  running: false, paused: false, time: 0, timeScale: 1,
-  camRotX: 0.18, camRotY: 0.40, camZoom: 1.0, camTargetZoom: 1.0,
-  camDist: 14.0, autoOrbit: false, cinematic: false,
-  preset: 'omega', renderScale: 1.0, adaptive: false,
-  fps: 0, fpsAvg: 0, fpsMin: 999, frameMs: 16,
-  frameTimes: [], fpsHistory: [], scoreStart: 0,
-  explainMode: 'beginner', lastExplainKey: 'rs'
-};
-
-var PRESETS = {
-  low:     { renderScale: 0.50, steps: 64,   octaves: 3, bloom: false, shadow: 0, nebula: 0 },
-  medium:  { renderScale: 0.65, steps: 120,  octaves: 4, bloom: false, shadow: 0, nebula: 0 },
-  high:    { renderScale: 0.85, steps: 240,  octaves: 6, bloom: false, shadow: 0, nebula: 0 },
-  ultra:   { renderScale: 1.00, steps: 512,  octaves: 10, bloom: true, shadow: 1, nebula: 1 },
-  omega:   { renderScale: 1.00, steps: 2048, octaves: 20, bloom: true, shadow: 1, nebula: 1 }
-};
-
-var SCENARIOS = {
-  stellar:      { name:'Stellar Black Hole',      params:{ rs:1.0, spin:0.0,  diskInner:1.8, diskOuter:5.5, diskDensity:0.8, diskTemp:1.0, diskThick:0.8, lensing:1.0, plasmaBright:0.9 }, camDist:14, camZoom:1.0 },
-  supermassive: { name:'Supermassive Black Hole', params:{ rs:2.5, spin:0.4,  diskInner:1.4, diskOuter:8.0, diskDensity:1.2, diskTemp:0.8, diskThick:1.0, lensing:1.2, plasmaBright:1.1 }, camDist:22, camZoom:1.0 },
-  kerr:         { name:'Rotating Kerr Black Hole',params:{ rs:1.5, spin:0.85, diskInner:1.3, diskOuter:7.0, diskDensity:1.1, diskTemp:1.1, diskThick:0.9, lensing:1.15,plasmaBright:1.2 }, camDist:16, camZoom:1.0 },
-  extremeSpin:  { name:'Extreme Spin (a/M = 0.99)',params:{ rs:1.5, spin:0.99, diskInner:1.1, diskOuter:7.0, diskDensity:1.3, diskTemp:1.2, diskThick:0.7, lensing:1.3, plasmaBright:1.3 }, camDist:15, camZoom:1.0 },
-  bright:       { name:'Bright Accretion Disk',   params:{ rs:1.5, spin:0.2,  diskInner:1.5, diskOuter:6.5, diskDensity:1.6, diskTemp:1.4, diskThick:1.1, lensing:1.0, plasmaBright:1.5 }, camDist:15, camZoom:1.0 },
-  isolated:     { name:'Isolated Black Hole',     params:{ rs:1.2, spin:0.0,  diskInner:1.8, diskOuter:5.0, diskDensity:0.0, diskTemp:1.0, diskThick:0.5, lensing:1.4, plasmaBright:0.0 }, camDist:12, camZoom:1.1 },
-  lensing:      { name:'Gravitational Lensing Experiment', params:{ rs:1.8, spin:0.0, diskInner:2.0, diskOuter:4.0, diskDensity:0.5, diskTemp:0.6, diskThick:0.5, lensing:1.8, plasmaBright:0.7 }, camDist:13, camZoom:1.1 }
-};
-
-/* ============================================================
-   RESIZE / RENDER SIZE
+   RESIZE
    ============================================================ */
 var canvasW = 0, canvasH = 0, offW = 0, offH = 0;
 function resize(){
@@ -948,14 +920,18 @@ function computeRenderSize(){
   var scale = state.adaptive ? Math.min(state.renderScale, q.renderScale) : q.renderScale;
   offW = Math.max(64, Math.floor(canvasW * scale));
   offH = Math.max(64, Math.floor(canvasH * scale));
-  try { gl.viewport(0, 0, offW, offH); } catch(e){}
+  if(webglReady){
+    try { gl.viewport(0, 0, offW, offH); } catch(e){}
+  }
   var resEl = $('#psRes');
   if(resEl) resEl.textContent = offW + '×' + offH;
-  // recreate FBOs if bloom enabled
-  useFBOBloom = q.bloom && !!progBright && !!progBlur && !!progComposite;
+  useFBOBloom = q.bloom && !!progBright && !!progBlur && !!progComposite && webglReady;
   recreateFBOs(offW, offH);
 }
 
+/* ============================================================
+   ROTATION MATRIX
+   ============================================================ */
 function buildRotMatrix(rx, ry){
   var cx = Math.cos(rx), sx = Math.sin(rx);
   var cy = Math.cos(ry), sy = Math.sin(ry);
@@ -1089,8 +1065,8 @@ function buildLeftPanel(){
         '<div class="switch-row"><span>Volumetric glow</span><div class="switch on" id="swVolumetric"></div></div>' +
         '<div class="switch-row"><span>Photon ring</span><div class="switch on" id="swPhotonRing"></div></div>' +
         '<div class="switch-row"><span>Volumetric nebula</span><div class="switch on" id="swNebula"></div></div>' +
-        '<div class="switch-row"><span>Shadow rays <span style="color:var(--red)">(×cost)</span></span><div class="switch danger on" id="swShadow"></div></div>' +
-        '<div class="switch-row"><span>Chromatic aberration <span style="color:var(--red)">(3× cost)</span></span><div class="switch danger on" id="swChromatic"></div></div>' +
+        '<div class="switch-row"><span>Shadow rays</span><div class="switch danger on" id="swShadow"></div></div>' +
+        '<div class="switch-row"><span>Chromatic (3×)</span><div class="switch danger on" id="swChromatic"></div></div>' +
       '</div>' +
     '</div>' +
     '<div class="section">' +
@@ -1099,7 +1075,7 @@ function buildLeftPanel(){
         '<div class="quality-grid" id="qualityGrid">' +
           Object.keys(PRESETS).map(function(k){
             var cls = 'q-preset-btn' + (k === 'omega' ? ' omega' : '') + (k === 'omega' ? ' active' : '');
-            return '<button class="' + cls + '" data-preset="' + k + '">' + k.toUpperCase() + '</button>';
+            return '<button class="' + cls + '" data-preset="' + k + '" type="button">' + k.toUpperCase() + '</button>';
           }).join('') +
         '</div>' +
         '<div class="preset-info" id="presetInfo">' + presetDescription('omega') + '</div>' +
@@ -1198,8 +1174,8 @@ function buildRightPanel(){
       '<div class="section-title"><span>SCIENTIFIC DATA</span></div>' +
       '<div class="section-body">' +
         '<div style="display:flex;gap:0;border:1px solid var(--line-2);border-radius:5px;overflow:hidden;margin-bottom:8px" id="explainTabs">' +
-          '<button data-mode="beginner" class="active" style="flex:1;padding:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;background:var(--cyan);color:#000;cursor:pointer">BEGINNER</button>' +
-          '<button data-mode="advanced" style="flex:1;padding:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;color:var(--muted);background:transparent;cursor:pointer">ADVANCED</button>' +
+          '<button data-mode="beginner" class="active" style="flex:1;padding:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;background:var(--cyan);color:#000;cursor:pointer" type="button">BEGINNER</button>' +
+          '<button data-mode="advanced" style="flex:1;padding:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;color:var(--muted);background:transparent;cursor:pointer" type="button">ADVANCED</button>' +
         '</div>' +
         '<div class="data-row"><span class="k">Mass (M☉)</span><span class="v cyan" id="dataMass">—</span></div>' +
         '<div class="data-row"><span class="k">Schwarzschild radius</span><span class="v cyan" id="dataRs">—</span></div>' +
@@ -1286,7 +1262,7 @@ function renderLoop(now){
 }
 
 function renderFrame(now){
-  if(!progMain) return;
+  if(!webglReady || !progMain) return;
   state.camZoom += (state.camTargetZoom - state.camZoom) * 0.14;
   if(state.autoOrbit) state.camRotY += 0.0025;
   if(state.cinematic){
@@ -1296,7 +1272,6 @@ function renderFrame(now){
   var rot = buildRotMatrix(state.camRotX, state.camRotY);
   var q = PRESETS[state.preset];
 
-  /* ---- PASS 1: main shader ---- */
   if(useFBOBloom && fboMain){
     gl.bindFramebuffer(gl.FRAMEBUFFER, fboMain.fbo);
     gl.viewport(0, 0, fboMain.w, fboMain.h);
@@ -1332,9 +1307,7 @@ function renderFrame(now){
   gl.uniform1f(U.u_nebula, state.nebula);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-  /* ---- PASS 2: bloom (if enabled) ---- */
   if(useFBOBloom && fboBloomA && fboBloomB && progBright && progBlur && progComposite){
-    // 2a: bright pass into bloomA
     gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA.fbo);
     gl.viewport(0, 0, fboBloomA.w, fboBloomA.h);
     gl.useProgram(progBright);
@@ -1346,7 +1319,6 @@ function renderFrame(now){
     gl.uniform1f(gl.getUniformLocation(progBright, 'u_threshold'), 0.6);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    // 2b: blur horizontal into bloomB
     gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomB.fbo);
     gl.viewport(0, 0, fboBloomB.w, fboBloomB.h);
     gl.useProgram(progBlur);
@@ -1358,7 +1330,6 @@ function renderFrame(now){
     gl.uniform2f(gl.getUniformLocation(progBlur, 'u_dir'), 1, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    // 2c: blur vertical into bloomA
     gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA.fbo);
     gl.viewport(0, 0, fboBloomA.w, fboBloomA.h);
     gl.useProgram(progBlur);
@@ -1370,7 +1341,6 @@ function renderFrame(now){
     gl.uniform2f(gl.getUniformLocation(progBlur, 'u_dir'), 0, 1);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    // 2d: composite to screen
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, offW, offH);
     gl.useProgram(progComposite);
@@ -1623,47 +1593,55 @@ function bindTopAndBottom(){
 }
 
 /* ============================================================
-   UI-ONLY FALLBACK
-   ============================================================ */
-function initUIOnly(){
-  try {
-    buildLeftPanel(); buildRightPanel(); initPerfCanvas();
-    bindTopAndBottom(); bindInput();
-    updateExplanation(); updateCornerButtons(); updateScientificData();
-    var sb = $('#startBtn');
-    if(sb) sb.addEventListener('click', function(){
-      var ov = $('#startOverlay'); if(ov) ov.classList.add('hidden');
-      toast('Simulation unavailable — shader failed', 'error');
-    });
-  } catch(e){ showError('UI-only init failed: ' + e.message); }
-}
-
-/* ============================================================
-   INIT
+   INIT — always runs, regardless of shader compile
    ============================================================ */
 function init(){
   try {
+    // Resize + sizes
     resize(); computeRenderSize();
-    buildLeftPanel(); buildRightPanel(); initPerfCanvas();
-    bindTopAndBottom(); bindInput();
-    updateExplanation(); updateCornerButtons(); updateScientificData();
+
+    // UI panels
+    buildLeftPanel();
+    buildRightPanel();
+    initPerfCanvas();
+
+    // Bind controls
+    bindTopAndBottom();
+    bindInput();
+    updateExplanation();
+    updateCornerButtons();
+    updateScientificData();
+
+    // Resize listeners
     window.addEventListener('resize', function(){ try { resize(); } catch(e){} });
     window.addEventListener('orientationchange', function(){ setTimeout(resize, 100); });
+
+    // Start button — critical, bind here
     var sb = $('#startBtn');
-    if(sb){ sb.addEventListener('click', function(){ start(); }); }
-    else { showError('Start button not found'); return; }
+    if(sb){
+      sb.addEventListener('click', function(){ start(); });
+    } else {
+      showError('Start button not found');
+    }
+
+    // Scenario default
     var sel = $('#scenarioSelect');
     if(sel) sel.value = 'stellar';
-    canvas.addEventListener('webglcontextlost', function(e){
-      e.preventDefault(); state.running = false;
-      toast('WebGL context lost — reload page', 'error');
-    }, false);
-    canvas.addEventListener('webglcontextrestored', function(){ location.reload(); }, false);
+
+    // WebGL context loss handling
+    if(canvas && webglReady){
+      canvas.addEventListener('webglcontextlost', function(e){
+        e.preventDefault(); state.running = false;
+        toast('WebGL context lost — reload page', 'error');
+      }, false);
+      canvas.addEventListener('webglcontextrestored', function(){ location.reload(); }, false);
+    }
   } catch(e){
-    showError('Init failed: ' + (e && e.message ? e.message : String(e)));
+    showError('Init failed: ' + (e && e.message ? e.message : String(e)) + '\n' + (e && e.stack ? e.stack : ''));
   }
 }
 
+/* Run init — robust: if DOM already loaded, run now. Otherwise wait. */
 if(document.readyState === 'loading'){
   document.addEventListener('DOMContentLoaded', init);
 } else {
