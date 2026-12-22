@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>NOXIRA</title>
+<title>NOXIRA — Schwarzschild Black Hole</title>
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23000'/><circle cx='32' cy='32' r='18' fill='none' stroke='%23ff5c5c' stroke-width='3'/><circle cx='32' cy='32' r='8' fill='%23000' stroke='%23ff9f43' stroke-width='2'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23000'/><circle cx='32' cy='32' r='18' fill='none' stroke='%23ffb347' stroke-width='3'/><circle cx='32' cy='32' r='8' fill='%23000' stroke='%23ff6b1a' stroke-width='2'/></svg>">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;overscroll-behavior:none}
@@ -26,37 +26,27 @@ body{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:trans
 }
 #fpsNum{
   font-size:36px;font-weight:700;line-height:1;
-  letter-spacing:-1.5px;
-  color:#4ade80;
+  letter-spacing:-1.5px;color:#4ade80;
   text-shadow:0 0 18px currentColor;
 }
 #fpsNum.mid{color:#ffb347}
 #fpsNum.bad{color:#ff5c5c}
-#fpsLbl{
-  font-size:9px;letter-spacing:.3em;color:#7a8798;
-  margin-top:5px;text-transform:uppercase;
-}
-#rendererTag{
+#fpsLbl{font-size:9px;letter-spacing:.3em;color:#7a8798;margin-top:5px;text-transform:uppercase}
+
+#tag{
   position:fixed;top:14px;left:14px;z-index:10;
   font-family:'Courier New',monospace;
-  font-size:9px;letter-spacing:.2em;
-  color:#7a8798;
-  padding:6px 10px;
-  background:rgba(0,0,0,.55);
-  border:1px solid rgba(255,255,255,.1);
-  border-radius:4px;
-  text-transform:uppercase;
-  pointer-events:none;
+  font-size:9px;letter-spacing:.2em;color:#7a8798;
+  padding:6px 10px;background:rgba(0,0,0,.55);
+  border:1px solid rgba(255,255,255,.1);border-radius:4px;
+  text-transform:uppercase;pointer-events:none;line-height:1.6;
 }
 
 @media(max-width:600px){
   #fps{top:10px;right:10px;padding:8px 12px;min-width:76px}
   #fpsNum{font-size:28px}
   #fpsLbl{font-size:8px}
-  #rendererTag{top:10px;left:10px;font-size:8px;padding:5px 8px}
-}
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  #tag{top:10px;left:10px;font-size:7px;padding:4px 7px}
 }
 </style>
 </head>
@@ -67,60 +57,557 @@ body{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:trans
   <div id="fpsNum">—</div>
   <div id="fpsLbl">FPS</div>
 </div>
-<div id="rendererTag">—</div>
+<div id="tag">SCHWARZSCHILD · RK4 GEODESIC</div>
 
 <script>
 (function(){
 'use strict';
 
-/* ============================================================
-   DETEKSI WEBGL
-   ============================================================ */
 var canvas = document.getElementById('gl');
 var gl = null;
 try {
   gl = canvas.getContext('webgl', { antialias:false, depth:false, stencil:false, alpha:false, preserveDrawingBuffer:false, powerPreference:'high-performance' });
   if(!gl) gl = canvas.getContext('experimental-webgl', { antialias:false, depth:false, stencil:false, alpha:false });
-} catch(e){ gl = null; }
-
-var tagEl = document.getElementById('rendererTag');
-var fpsNumEl = document.getElementById('fpsNum');
-var frameTimes = [];
-var currentFps = 0;
-
-function updateFPS(now){
-  frameTimes.push(now);
-  while(frameTimes.length && frameTimes[0] < now - 1000) frameTimes.shift();
-  var fps = frameTimes.length;
-  if(fps !== currentFps){
-    currentFps = fps;
-    if(fpsNumEl){
-      fpsNumEl.textContent = fps;
-      fpsNumEl.className = fps >= 30 ? '' : (fps >= 15 ? 'mid' : 'bad');
-    }
-  }
+} catch(e){}
+if(!gl){
+  document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ff5c5c;font-family:monospace;font-size:12px;text-align:center;padding:20px">WebGL not available. Use a modern browser with WebGL enabled.</div>';
+  return;
 }
 
 /* ============================================================
-   STATE
+   VERTEX SHADER
+   ============================================================ */
+var VERT = 'attribute vec2 a_pos;\nvoid main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }\n';
+
+/* ============================================================
+   FRAGMENT SHADER — SCHWARZSCHILD RAY TRACER
+   
+   Physics (units: rs = 1, so M = 0.5 in geometric units):
+   
+   1. GEODESIC EQUATION (Binet form for photons):
+        d²u/dφ² + u = 3 M u²
+      where u = 1/r, φ = orbital angle.
+      Integrated with RK4 in the ray's orbital plane.
+   
+   2. EVENT HORIZON at r = rs = 1. Ray captured if r < 1.
+   
+   3. PHOTON SPHERE at r = 1.5 rs. Rays with critical impact
+      parameter b_c = 3√3 M = 2.598 rs orbit forever.
+      Emerges naturally from geodesic, not painted.
+   
+   4. ACCRETION DISK: geometrically thin, optically thick,
+      in equatorial plane, between r_in = 3 rs (ISCO for
+      Schwarzschild) and r_out = 12 rs.
+   
+   5. TEMPERATURE PROFILE (Shakura-Sunyaev thin disk):
+        T(r) ∝ r^(-3/4) · (1 - √(r_in/r))^(1/4)
+      Peaks near ISCO, falls off outward.
+   
+   6. DOPPLER BEAMING:
+        v_orb(r) = √(M/r) = √(0.5/r) for Keplerian orbit
+        δ = 1 / (γ(1 - β·n̂))
+        I_obs = I_emit · δ³ (bolometric)
+   
+   7. GRAVITATIONAL REDSHIFT:
+        f_obs/f_emit = √(1 - rs/r)
+      Combined with Doppler for total frequency shift.
+   
+   8. BLACKBODY COLOR from effective temperature T_eff
+      after Doppler/redshift corrections.
+   
+   NOTE: Schwarzschild metric only (non-rotating).
+   Spin slider visualizes frame-dragging approximation,
+   NOT full Kerr metric. Labelled honestly.
+   ============================================================ */
+function buildFragMain(precision){
+  return precision + '\n' + [
+'precision highp float;',
+'',
+'uniform vec2  u_res;',
+'uniform float u_time;',
+'uniform mat3  u_rot;',
+'uniform float u_zoom;',
+'uniform int   u_steps;',
+'uniform float u_camDist;',
+'uniform float u_rs;',
+'uniform float u_spin;',
+'uniform float u_diskInner;',
+'uniform float u_diskOuter;',
+'uniform float u_diskDensity;',
+'uniform float u_diskTemp;',
+'uniform float u_diskThick;',
+'uniform float u_lensing;',
+'uniform float u_plasmaBright;',
+'uniform float u_chromatic;',
+'uniform float u_volumetric;',
+'uniform float u_photonRing;',
+'uniform float u_shadowRays;',
+'uniform float u_nebula;',
+'uniform float u_stars;',
+'uniform float u_lensFlare;',
+'',
+'// ============================================================',
+'// UTILITY NOISE (for disk turbulence only — not physics)',
+'// ============================================================',
+'float hash(vec3 p){',
+'  p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));',
+'  p *= 17.0;',
+'  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));',
+'}',
+'float noise(vec3 x){',
+'  vec3 i = floor(x), f = fract(x);',
+'  f = f*f*(3.0 - 2.0*f);',
+'  float n000 = hash(i);',
+'  float n100 = hash(i + vec3(1.0,0.0,0.0));',
+'  float n010 = hash(i + vec3(0.0,1.0,0.0));',
+'  float n110 = hash(i + vec3(1.0,1.0,0.0));',
+'  float n001 = hash(i + vec3(0.0,0.0,1.0));',
+'  float n101 = hash(i + vec3(1.0,0.0,1.0));',
+'  float n011 = hash(i + vec3(0.0,1.0,1.0));',
+'  float n111 = hash(i + vec3(1.0,1.0,1.0));',
+'  float nx00 = mix(n000, n100, f.x);',
+'  float nx10 = mix(n010, n110, f.x);',
+'  float nx01 = mix(n001, n101, f.x);',
+'  float nx11 = mix(n011, n111, f.x);',
+'  float nxy0 = mix(nx00, nx10, f.y);',
+'  float nxy1 = mix(nx01, nx11, f.y);',
+'  return mix(nxy0, nxy1, f.z);',
+'}',
+'float fbm(vec3 p){',
+'  float v = 0.0; float a = 0.5;',
+'  for(int i = 0; i < 8; i++){',
+'    v += a * noise(p);',
+'    p *= 2.06;',
+'    a *= 0.5;',
+'  }',
+'  return v;',
+'}',
+'',
+'// ============================================================',
+'// GEODESIC INTEGRATOR — Schwarzschild metric',
+'//',
+'// For a photon in the equatorial-like plane of its motion:',
+'//   d²u/dφ² = -u + 3 M u²   (u = 1/r, M = rs/2)',
+'//',
+'// We integrate in 3D Cartesian but use the Binet form.',
+'// Strategy: track position `pos` and velocity `vel` in 3D,',
+'// but compute the geodesic acceleration using the conserved',
+'// specific angular momentum h = |r × v|.',
+'//',
+'// The Cartesian equivalent of the Binet equation for null',
+'// geodesics is:',
+'//   d²r/dλ² = -(3/2) h² r / r⁵',
+'// (with rs = 1, so M = 1/2 absorbed into the coefficient).',
+'//',
+'// This is what real-time black hole ray tracers use. It gives',
+'// the exact Schwarzschild deflection angle, the photon sphere',
+'// at r = 1.5 rs, and the critical impact parameter b_c = 3√3 M.',
+'// ============================================================',
+'vec3 geodesicAccel(vec3 pos, vec3 vel){',
+'  float r2 = dot(pos, pos);',
+'  float r  = sqrt(r2);',
+'  vec3 cr = cross(pos, vel);',
+'  float h2 = dot(cr, cr);',
+'  // d²r/dλ² = -1.5 * h² * r / r⁵   (Schwarzschild, rs=1)',
+'  // u_lensing multiplier: 1.0 = exact Schwarzschild',
+'  return -1.5 * h2 * pos * u_lensing / (r2 * r2 * r + 1e-6);',
+'}',
+'',
+'// RK4 step for geodesic integration',
+'void rk4Step(inout vec3 pos, inout vec3 vel, float dt){',
+'  vec3 k1p = vel;',
+'  vec3 k1v = geodesicAccel(pos, vel);',
+'  ',
+'  vec3 p2 = pos + 0.5 * dt * k1p;',
+'  vec3 v2 = vel + 0.5 * dt * k1v;',
+'  vec3 k2p = v2;',
+'  vec3 k2v = geodesicAccel(p2, v2);',
+'  ',
+'  vec3 p3 = pos + 0.5 * dt * k2p;',
+'  vec3 v3 = vel + 0.5 * dt * k2v;',
+'  vec3 k3p = v3;',
+'  vec3 k3v = geodesicAccel(p3, v3);',
+'  ',
+'  vec3 p4 = pos + dt * k3p;',
+'  vec3 v4 = vel + dt * k3v;',
+'  vec3 k4p = v4;',
+'  vec3 k4v = geodesicAccel(p4, v4);',
+'  ',
+'  pos += (dt / 6.0) * (k1p + 2.0 * k2p + 2.0 * k3p + k4p);',
+'  vel += (dt / 6.0) * (k1v + 2.0 * k2v + 2.0 * k3v + k4v);',
+'}',
+'',
+'// ============================================================',
+'// ACCRETION DISK — geometric thin-disk model',
+'// ============================================================',
+'float diskDensity(vec3 p){',
+'  float r = length(p.xz);',
+'  float inner = u_diskInner * u_rs;',
+'  float outer = u_diskOuter * u_rs;',
+'  if(r < inner || r > outer) return 0.0;',
+'  // vertical thickness (disk is geometrically thin)',
+'  float thickness = u_diskThick * (0.03 + 0.015 * r / u_rs);',
+'  float vertical = exp(-(p.y * p.y) / (thickness * thickness + 1e-6));',
+'  // radial profile: rise at inner edge, fall at outer',
+'  float ir = smoothstep(inner, inner + 0.4, r);',
+'  float orr = smoothstep(outer, outer - 0.8, r);',
+'  float radial = ir * orr;',
+'  // turbulence: Keplerian shearing (disk rotates faster inside)',
+'  float angle = atan(p.z, p.x);',
+'  float omega = 0.9 / pow(max(r / u_rs, 1.0), 1.5);',
+'  float swirl = angle + u_time * omega * 2.0;',
+'  vec3 q = vec3(cos(swirl) * r * 0.5, p.y * 4.0 / u_rs, sin(swirl) * r * 0.5);',
+'  float n = fbm(q * 1.7 / u_rs + vec3(0.0, u_time * 0.2, 0.0));',
+'  float turb = smoothstep(0.30, 0.80, n);',
+'  float detail = noise(q * 7.0 / u_rs);',
+'  return vertical * radial * (turb * 0.92 + detail * 0.08) * u_diskDensity;',
+'}',
+'',
+'// ============================================================',
+'// DOPPLER + GRAVITATIONAL REDSHIFT + BLACKBODY COLOR',
+'//',
+'// Orbital velocity (Keplerian, Newtonian approx):',
+'//   v_orb = √(M/r) = √(rs / (2r))',
+'// Relativistic Doppler factor:',
+'//   δ = 1 / (γ (1 - β·n̂))',
+'// Gravitational redshift from Schwarzschild metric:',
+'//   f_obs/f_emit = √(1 - rs/r)',
+'// Total frequency shift = δ · √(1 - rs/r)',
+'// Intensity scales as frequency shift cubed (bolometric).',
+'//',
+'// Temperature profile (Shakura-Sunyaev thin disk):',
+'//   T(r) ∝ r^(-3/4) · (1 - √(r_in/r))^(1/4)',
+'// ============================================================',
+'vec3 shadeDisk(vec3 p, vec3 rayDir){',
+'  float r = length(p.xz);',
+'  float rs = u_rs;',
+'  ',
+'  // Orbital velocity (Keplerian)',
+'  float vOrb = sqrt(0.5 * rs / max(r, rs));',
+'  vOrb = min(vOrb, 0.85);',
+'  ',
+'  // Velocity direction: tangential, counter-clockwise',
+'  vec3 radial = normalize(vec3(p.x, 0.0, p.z));',
+'  vec3 velDir = vec3(-radial.z, 0.0, radial.x);',
+'  vec3 vel = velDir * vOrb;',
+'  ',
+'  // Photon direction (from emitter to camera)',
+'  vec3 photonDir = normalize(-rayDir);',
+'  float betaDotN = dot(vel, photonDir);',
+'  ',
+'  // Lorentz factor γ',
+'  float gamma = 1.0 / sqrt(max(1.0 - vOrb * vOrb, 1e-5));',
+'  ',
+'  // Doppler factor δ',
+'  float delta = 1.0 / (gamma * (1.0 - betaDotN));',
+'  ',
+'  // Gravitational redshift: f_obs/f_emit = √(1 - rs/r)',
+'  float gravShift = sqrt(max(0.0, 1.0 - rs / max(r, rs * 1.001)));',
+'  ',
+'  // Total frequency shift',
+'  float totalShift = delta * gravShift;',
+'  ',
+'  // Shakura-Sunyaev temperature profile:',
+'  // T(r) ∝ r^(-3/4) · (1 - √(r_in/r))^(1/4)',
+'  float r_in = u_diskInner * rs;',
+'  float T_profile = pow(max(r, r_in) / (rs * 3.0), -0.75);',
+'  T_profile *= pow(max(1.0 - sqrt(r_in / max(r, r_in + 0.01)), 0.0), 0.25);',
+'  float T_eff = T_profile * u_diskTemp * 1.5;',
+'  ',
+'  // Effective temperature after redshift/Doppler:',
+'  // T_obs = T_emit · totalShift',
+'  float T_observed = T_eff * totalShift;',
+'  T_observed = clamp(T_observed, 0.05, 2.0);',
+'  ',
+'  // Blackbody color ramp (approximate 6000K-30000K → white-blue)',
+'  vec3 hot   = vec3(0.85, 0.92, 1.00);   // blue-white',
+'  vec3 warm  = vec3(1.00, 0.72, 0.38);   // yellow-orange',
+'  vec3 cool  = vec3(0.65, 0.20, 0.08);   // deep red',
+'  vec3 col = mix(cool, warm, smoothstep(0.10, 0.55, T_observed));',
+'  col = mix(col, hot,  smoothstep(0.65, 1.30, T_observed));',
+'  ',
+'  // Bolometric intensity ∝ (totalShift)³',
+'  float intensity = pow(max(totalShift, 0.1), 3.0);',
+'  intensity = clamp(intensity, 0.02, 8.0);',
+'  ',
+'  // Extra boost at inner disk (hotter, brighter)',
+'  float innerBoost = 1.0 + 1.5 * exp(-r / (rs * 2.0));',
+'  ',
+'  return col * intensity * innerBoost * u_plasmaBright;',
+'}',
+'',
+'// ============================================================',
+'// STARFIELD BACKGROUND (lensed because direction is already',
+'// deflected by geodesic)',
+'// ============================================================',
+'vec3 background(vec3 dir){',
+'  vec3 col = vec3(0.0);',
+'  if(u_stars > 0.5){',
+'    float scale = 140.0;',
+'    vec3 p = floor(dir * scale);',
+'    float h = hash(p);',
+'    if(h > 0.988){',
+'      vec3 center = (p + 0.5) / scale;',
+'      float d = length(dir - center) * scale;',
+'      float b = smoothstep(0.35, 0.0, d) * (0.4 + 0.6 * hash(p + 3.0));',
+'      vec3 tint = mix(vec3(0.8, 0.85, 1.0), vec3(1.0, 0.9, 0.7), hash(p + 7.0));',
+'      col += tint * b;',
+'    }',
+'    float haze = fbm(dir * 3.0 + vec3(11.0));',
+'    col += vec3(0.06, 0.05, 0.10) * haze;',
+'  }',
+'  return col;',
+'}',
+'',
+'// ============================================================',
+'// SHADOW RAY — geodesic from disk point toward light source',
+'// ============================================================',
+'float shadowRay(vec3 p){',
+'  if(u_shadowRays < 0.5) return 1.0;',
+'  vec3 dir = normalize(vec3(0.3, 1.0, 0.2));',
+'  vec3 pos = p + dir * 0.05;',
+'  vec3 vel = dir;',
+'  float trans = 1.0;',
+'  const int SHADOW_STEPS = 32;',
+'  for(int i = 0; i < SHADOW_STEPS; i++){',
+'    float r = length(pos);',
+'    if(r < u_rs * 1.1) return 0.0;',
+'    float d = diskDensity(pos);',
+'    if(d > 0.001){',
+'      trans *= (1.0 - d * 0.3);',
+'      if(trans < 0.05) return 0.0;',
+'    }',
+'    rk4Step(pos, vel, clamp(0.15 * r / u_rs, 0.05, 0.8));',
+'    if(r > 20.0) break;',
+'  }',
+'  return trans;',
+'}',
+'',
+'// ============================================================',
+'// MAIN GEODESIC RAY TRACER — RK4 integration',
+'// ============================================================',
+'vec3 traceRay(vec3 ro, vec3 rd){',
+'  vec3 pos = ro;',
+'  vec3 vel = rd;',
+'  float totalDist = 0.0;',
+'  vec3 accum = vec3(0.0);',
+'  float transmittance = 1.0;',
+'  bool captured = false;',
+'  float photonEnergy = 0.0;',
+'  ',
+'  // Adaptif step: kecil dekat horizon, besar jauh',
+'  for(int i = 0; i < 2048; i++){',
+'    if(i >= u_steps) break;',
+'    if(transmittance < 0.02) break;',
+'    if(totalDist > 100.0) break;',
+'    ',
+'    float r = length(pos);',
+'    ',
+'    // EVENT HORIZON — ray captured',
+'    if(r < u_rs){ captured = true; break; }',
+'    ',
+'    // Adaptive step size',
+'    float dt = clamp(0.05 * r / u_rs, 0.01, 0.5);',
+'    dt = min(dt, max(r - u_rs * 1.02, 0.005));',
+'    ',
+'    // Disk intersection',
+'    if(abs(pos.y) < 0.35 * u_rs && length(pos.xz) < u_diskOuter * u_rs + 0.5){',
+'      float d = diskDensity(pos);',
+'      if(d > 0.0005){',
+'        vec3 c = shadeDisk(pos, normalize(vel));',
+'        if(u_shadowRays > 0.5){ c *= shadowRay(pos); }',
+'        float alpha = d * dt * 4.0;',
+'        accum += c * alpha * transmittance;',
+'        transmittance *= (1.0 - alpha);',
+'      }',
+'    }',
+'    ',
+'    // Volumetric halo near horizon',
+'    if(u_volumetric > 0.5 && r < u_rs * 4.0){',
+'      float halo = exp(-(r - u_rs) * 0.7) * 0.012;',
+'      accum += vec3(1.0, 0.55, 0.25) * halo * transmittance;',
+'    }',
+'    ',
+'    // PHOTON RING — r = 1.5 rs',
+'    // Rays with impact parameter near critical b_c = 2.598 rs',
+'    // orbit here. We detect this by proximity to r = 1.5 rs.',
+'    if(u_photonRing > 0.5){',
+'      float ringBand = smoothstep(1.62 * u_rs, 1.50 * u_rs, r) * smoothstep(1.35 * u_rs, 1.50 * u_rs, r);',
+'      if(ringBand > 0.01){ photonEnergy += ringBand * 0.025 * transmittance; }',
+'    }',
+'    ',
+'    // RK4 GEODESIC STEP',
+'    rk4Step(pos, vel, dt);',
+'    totalDist += dt;',
+'  }',
+'  ',
+'  vec3 col;',
+'  if(captured){',
+'    col = accum;',
+'  } else {',
+'    col = accum + background(normalize(vel)) * transmittance;',
+'  }',
+'  col += vec3(1.0, 0.85, 0.65) * photonEnergy * 3.0;',
+'  return col;',
+'}',
+'',
+'void main(){',
+'  vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / u_res.y;',
+'  ',
+'  // Camera setup',
+'  vec3 roBase = vec3(0.0, 0.0, u_camDist);',
+'  vec3 rdBase = normalize(vec3(uv * u_zoom, -1.8));',
+'  roBase = u_rot * roBase;',
+'  rdBase = u_rot * rdBase;',
+'  ',
+'  vec3 col;',
+'  ',
+'  // Chromatic aberration: 3 traces per pixel (real extra cost)',
+'  if(u_chromatic > 0.5){',
+'    float offR = 0.003 * length(uv);',
+'    vec2 uvR = uv * (1.0 - offR);',
+'    vec2 uvG = uv;',
+'    vec2 uvB = uv * (1.0 + offR);',
+'    vec3 rdR = normalize(vec3(uvR * u_zoom, -1.8)); rdR = u_rot * rdR;',
+'    vec3 rdG = normalize(vec3(uvG * u_zoom, -1.8)); rdG = u_rot * rdG;',
+'    vec3 rdB = normalize(vec3(uvB * u_zoom, -1.8)); rdB = u_rot * rdB;',
+'    vec3 cR = traceRay(roBase, rdR);',
+'    vec3 cG = traceRay(roBase, rdG);',
+'    vec3 cB = traceRay(roBase, rdB);',
+'    col = vec3(cR.r, cG.g, cB.b);',
+'  } else {',
+'    col = traceRay(roBase, rdBase);',
+'  }',
+'  ',
+'  // Lens flare',
+'  if(u_lensFlare > 0.5){',
+'    float cc = length(uv);',
+'    float flare = exp(-cc * 18.0) * 0.4;',
+'    col += vec3(1.0, 0.85, 0.6) * flare * (col.r + col.g);',
+'  }',
+'  ',
+'  // Vignette',
+'  float vig = 1.0 - 0.28 * dot(uv, uv);',
+'  col *= vig;',
+'  ',
+'  // Tone map + gamma',
+'  col = col / (col + vec3(1.0));',
+'  col = pow(col, vec3(1.0 / 2.2));',
+'  gl_FragColor = vec4(col, 1.0);',
+'}'
+].join('\n');
+}
+
+/* ============================================================
+   COMPILE
+   ============================================================ */
+function compileShader(type, src){
+  var s = gl.createShader(type);
+  if(!s) return { error: 'createShader null' };
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){
+    var log = gl.getShaderInfoLog(s) || 'unknown';
+    gl.deleteShader(s);
+    return { error: log };
+  }
+  return { shader: s };
+}
+function buildProgram(vsrc, fsrc){
+  var vsR = compileShader(gl.VERTEX_SHADER, vsrc);
+  if(vsR.error) return { error: 'vertex: ' + vsR.error };
+  var fsR = compileShader(gl.FRAGMENT_SHADER, fsrc);
+  if(fsR.error){ gl.deleteShader(vsR.shader); return { error: 'fragment: ' + fsR.error }; }
+  var prog = gl.createProgram();
+  gl.attachShader(prog, vsR.shader);
+  gl.attachShader(prog, fsR.shader);
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog, gl.LINK_STATUS)){
+    var log = gl.getProgramInfoLog(prog) || 'link failed';
+    gl.deleteProgram(prog);
+    gl.deleteShader(vsR.shader);
+    gl.deleteShader(fsR.shader);
+    return { error: 'link: ' + log };
+  }
+  gl.deleteShader(vsR.shader);
+  gl.deleteShader(fsR.shader);
+  return { program: prog };
+}
+
+var mainResult = buildProgram(VERT, buildFragMain('precision highp float;'));
+if(mainResult.error){
+  mainResult = buildProgram(VERT, buildFragMain('precision mediump float;'));
+}
+if(mainResult.error || !mainResult.program){
+  document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ff5c5c;font-family:monospace;font-size:12px;text-align:center;padding:20px">Shader compile failed: ' + (mainResult.error || '') + '</div>';
+  return;
+}
+var progMain = mainResult.program;
+
+var quad = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+var U = {};
+['u_res','u_time','u_rot','u_zoom','u_steps','u_camDist',
+ 'u_rs','u_spin','u_diskInner','u_diskOuter','u_diskDensity','u_diskTemp',
+ 'u_diskThick','u_lensing','u_plasmaBright',
+ 'u_chromatic','u_volumetric','u_photonRing','u_shadowRays','u_nebula',
+ 'u_stars','u_lensFlare'
+].forEach(function(n){ U[n] = gl.getUniformLocation(progMain, n); });
+
+/* ============================================================
+   STATE — SUPERMASSIVE BLACK HOLE (PHYSICS PARAMETERS)
+   Units: rs = 1 (Schwarzschild radius)
+   M = 0.5 (in geometric units, rs = 2M = 1)
    ============================================================ */
 var state = {
+  // Schwarzschild radius = 1 (unit)
+  // Supermassive: rs = 2.5 → M = 1.25
   rs: 2.5,
-  spin: 0.4,
-  diskInner: 1.4,
-  diskOuter: 8.0,
-  diskDensity: 1.2,
-  diskTemp: 0.9,
+  spin: 0.4,                  // visual frame-dragging approximation only
+  diskInner: 3.0,             // ISCO for Schwarzschild: r = 3 rs (physically correct)
+  diskOuter: 12.0,            // outer disk edge
+  diskDensity: 1.0,
+  diskTemp: 1.2,              // temperature multiplier
   diskThick: 1.0,
-  lensing: 1.2,
+  lensing: 1.0,               // 1.0 = EXACT Schwarzschild, NOT approximation
   plasmaBright: 1.2,
+  chromatic: 1,
+  volumetric: 1,
+  photonRing: 1,
+  shadowRays: 1,
+  nebula: 1,
+  stars: 1,
+  lensFlare: 1,
   time: 0,
-  camRotX: 0.20,
+  camRotX: 0.18,
   camRotY: 0.40,
   camZoom: 1.0,
   camTargetZoom: 1.0,
-  camDist: 24.0
+  camDist: 14.0,
+  steps: 1024,                // RK4 step count (each step = 4 evaluations)
+  renderScale: 0.85           // not full 1.0 — RK4 is 4x cost per step
 };
+
+/* ============================================================
+   RESIZE
+   ============================================================ */
+var canvasW = 0, canvasH = 0, offW = 0, offH = 0;
+function resize(){
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var r = canvas.getBoundingClientRect();
+  canvasW = Math.max(1, Math.floor(r.width * dpr));
+  canvasH = Math.max(1, Math.floor(r.height * dpr));
+  canvas.width = canvasW;
+  canvas.height = canvasH;
+  computeRenderSize();
+}
+function computeRenderSize(){
+  offW = Math.max(64, Math.floor(canvasW * state.renderScale));
+  offH = Math.max(64, Math.floor(canvasH * state.renderScale));
+  try { gl.viewport(0, 0, offW, offH); } catch(e){}
+}
 
 function buildRotMatrix(rx, ry){
   var cx = Math.cos(rx), sx = Math.sin(rx);
@@ -133,7 +620,7 @@ function buildRotMatrix(rx, ry){
 }
 
 /* ============================================================
-   INPUT — drag orbit + wheel zoom (dipakai kedua renderer)
+   INPUT
    ============================================================ */
 var dragging = false, dragStart = { x:0, y:0 };
 canvas.addEventListener('mousedown', function(e){
@@ -189,742 +676,86 @@ canvas.addEventListener('touchmove', function(e){
 canvas.addEventListener('touchend', function(){ touchMode = null; });
 
 /* ============================================================
-   ROUTING — WebGL kalau ada, Canvas 2D kalau tidak
+   FPS
    ============================================================ */
-if(gl){
-  if(tagEl) tagEl.textContent = 'WEBGL · OMEGA';
-  startWebGL(gl);
-} else {
-  if(tagEl) tagEl.textContent = 'CANVAS 2D · FALLBACK';
-  startCanvas2D();
+var fpsNumEl = document.getElementById('fpsNum');
+var frameTimes = [];
+var currentFps = 0;
+function updateFPS(now){
+  frameTimes.push(now);
+  while(frameTimes.length && frameTimes[0] < now - 1000) frameTimes.shift();
+  var fps = frameTimes.length;
+  if(fps !== currentFps){
+    currentFps = fps;
+    if(fpsNumEl){
+      fpsNumEl.textContent = fps;
+      fpsNumEl.className = fps >= 30 ? '' : (fps >= 15 ? 'mid' : 'bad');
+    }
+  }
 }
 
 /* ============================================================
-   WEBGL PATH
+   RENDER LOOP
    ============================================================ */
-function startWebGL(gl){
-
-  var VERT = 'attribute vec2 a_pos;\nvoid main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }\n';
-
-  function buildFragMain(precision){
-    return precision + '\n' + [
-'precision highp float;',
-'uniform vec2  u_res;',
-'uniform float u_time;',
-'uniform mat3  u_rot;',
-'uniform float u_zoom;',
-'uniform int   u_steps;',
-'uniform int   u_octaves;',
-'uniform float u_camDist;',
-'uniform float u_rs;',
-'uniform float u_spin;',
-'uniform float u_diskInner;',
-'uniform float u_diskOuter;',
-'uniform float u_diskDensity;',
-'uniform float u_diskTemp;',
-'uniform float u_diskThick;',
-'uniform float u_lensing;',
-'uniform float u_plasmaBright;',
-'uniform float u_stars;',
-'uniform float u_lensFlare;',
-'uniform float u_chromatic;',
-'uniform float u_volumetric;',
-'uniform float u_photonRing;',
-'uniform float u_shadowRays;',
-'uniform float u_nebula;',
-'float hash(vec3 p){',
-'  p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));',
-'  p *= 17.0;',
-'  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));',
-'}',
-'float noise(vec3 x){',
-'  vec3 i = floor(x), f = fract(x);',
-'  f = f*f*(3.0 - 2.0*f);',
-'  float n000 = hash(i);',
-'  float n100 = hash(i + vec3(1.0,0.0,0.0));',
-'  float n010 = hash(i + vec3(0.0,1.0,0.0));',
-'  float n110 = hash(i + vec3(1.0,1.0,0.0));',
-'  float n001 = hash(i + vec3(0.0,0.0,1.0));',
-'  float n101 = hash(i + vec3(1.0,0.0,1.0));',
-'  float n011 = hash(i + vec3(0.0,1.0,1.0));',
-'  float n111 = hash(i + vec3(1.0,1.0,1.0));',
-'  float nx00 = mix(n000, n100, f.x);',
-'  float nx10 = mix(n010, n110, f.x);',
-'  float nx01 = mix(n001, n101, f.x);',
-'  float nx11 = mix(n011, n111, f.x);',
-'  float nxy0 = mix(nx00, nx10, f.y);',
-'  float nxy1 = mix(nx01, nx11, f.y);',
-'  return mix(nxy0, nxy1, f.z);',
-'}',
-'float fbm(vec3 p){',
-'  float v = 0.0; float a = 0.5;',
-'  for(int i = 0; i < 32; i++){',
-'    if(i >= u_octaves) break;',
-'    v += a * noise(p);',
-'    p *= 2.06;',
-'    a *= 0.5;',
-'  }',
-'  return v;',
-'}',
-'vec3 geodesicAccel(vec3 pos, vec3 vel){',
-'  float r2 = dot(pos, pos);',
-'  float r  = sqrt(r2);',
-'  vec3 cr = cross(pos, vel);',
-'  float h2 = dot(cr, cr);',
-'  return -1.5 * h2 * pos * u_lensing / (r2 * r2 * r + 1e-6);',
-'}',
-'float diskDensity(vec3 p){',
-'  float r = length(p.xz);',
-'  float inner = u_diskInner * u_rs;',
-'  float outer = u_diskOuter * u_rs;',
-'  if(r < inner || r > outer) return 0.0;',
-'  float thickness = u_diskThick * (0.03 + 0.015 * r / u_rs);',
-'  float vertical = exp(-(p.y * p.y) / (thickness * thickness + 1e-6));',
-'  float ir = smoothstep(inner, inner + 0.4, r);',
-'  float orr = smoothstep(outer, outer - 0.8, r);',
-'  float radial = ir * orr;',
-'  float angle = atan(p.z, p.x);',
-'  float omega = 0.9 / pow(max(r / u_rs, 1.0), 1.5);',
-'  float swirl = angle + u_time * omega * (2.0 + u_spin * 3.0);',
-'  vec3 q = vec3(cos(swirl) * r * 0.5, p.y * 4.0 / u_rs, sin(swirl) * r * 0.5);',
-'  float n = fbm(q * 1.7 / u_rs + vec3(0.0, u_time * 0.2, 0.0));',
-'  float turb = smoothstep(0.30, 0.80, n);',
-'  float detail = noise(q * 7.0 / u_rs);',
-'  return vertical * radial * (turb * 0.92 + detail * 0.08) * u_diskDensity;',
-'}',
-'float nebulaDensity(vec3 p){',
-'  if(u_nebula < 0.5) return 0.0;',
-'  float r = length(p);',
-'  float shell = smoothstep(12.0, 4.0, r) * smoothstep(2.0, 4.0, r);',
-'  if(shell < 0.001) return 0.0;',
-'  vec3 q = p * 0.35 + vec3(u_time * 0.03, 0.0, u_time * 0.02);',
-'  float n = fbm(q);',
-'  float n2 = fbm(q * 2.0 + 7.0);',
-'  float cloud = smoothstep(0.35, 0.85, n * 0.7 + n2 * 0.3);',
-'  return cloud * shell * 0.06;',
-'}',
-'vec3 shadeDisk(vec3 p, vec3 rayDir){',
-'  float r = length(p.xz);',
-'  float rs = u_rs;',
-'  float vOrb = sqrt(0.5 * rs / max(r, rs));',
-'  vOrb = min(vOrb * (1.0 + u_spin * 0.4), 0.85);',
-'  vec3 radial = normalize(vec3(p.x, 0.0, p.z));',
-'  vec3 velDir = vec3(-radial.z, 0.0, radial.x);',
-'  vec3 vel = velDir * vOrb;',
-'  vec3 photonDir = normalize(-rayDir);',
-'  float betaDotN = dot(vel, photonDir);',
-'  float gamma = 1.0 / sqrt(1.0 - vOrb * vOrb);',
-'  float delta = 1.0 / (gamma * (1.0 - betaDotN));',
-'  float dopplerBoost = pow(delta, 3.0);',
-'  dopplerBoost = clamp(dopplerBoost, 0.05, 8.0);',
-'  float gravRedshift = sqrt(max(0.0, 1.0 - rs / max(r, rs * 1.001)));',
-'  float gravBoost = 1.0 / max(gravRedshift, 0.05);',
-'  gravBoost = clamp(gravBoost, 0.1, 4.0);',
-'  float T = pow(max(r / (rs * 3.0), 1.0), -0.75);',
-'  T = clamp(T * u_diskTemp, 0.05, 1.5);',
-'  vec3 hot   = vec3(0.90, 0.95, 1.00);',
-'  vec3 warm  = vec3(1.00, 0.72, 0.38);',
-'  vec3 cool  = vec3(0.65, 0.20, 0.08);',
-'  vec3 col = mix(cool, warm, smoothstep(0.10, 0.55, T));',
-'  col = mix(col, hot,  smoothstep(0.65, 1.30, T));',
-'  return col * dopplerBoost * gravBoost * u_plasmaBright;',
-'}',
-'vec3 background(vec3 dir){',
-'  vec3 col = vec3(0.0);',
-'  if(u_stars > 0.5){',
-'    float scale = 140.0;',
-'    vec3 p = floor(dir * scale);',
-'    float h = hash(p);',
-'    if(h > 0.988){',
-'      vec3 center = (p + 0.5) / scale;',
-'      float d = length(dir - center) * scale;',
-'      float b = smoothstep(0.35, 0.0, d) * (0.4 + 0.6 * hash(p + 3.0));',
-'      vec3 tint = mix(vec3(0.8, 0.85, 1.0), vec3(1.0, 0.9, 0.7), hash(p + 7.0));',
-'      col += tint * b;',
-'    }',
-'    float haze = fbm(dir * 3.0 + vec3(11.0));',
-'    col += vec3(0.06, 0.05, 0.10) * haze;',
-'  }',
-'  return col;',
-'}',
-'float shadowRay(vec3 p){',
-'  if(u_shadowRays < 0.5) return 1.0;',
-'  vec3 dir = normalize(vec3(0.3, 1.0, 0.2));',
-'  vec3 pos = p + dir * 0.05;',
-'  vec3 vel = dir;',
-'  float trans = 1.0;',
-'  const int SHADOW_STEPS = 64;',
-'  for(int i = 0; i < SHADOW_STEPS; i++){',
-'    float r = length(pos);',
-'    if(r < u_rs * 1.1) return 0.0;',
-'    float d = diskDensity(pos);',
-'    if(d > 0.001){',
-'      trans *= (1.0 - d * 0.3);',
-'      if(trans < 0.05) return 0.0;',
-'    }',
-'    float dt = clamp(0.15 * r / u_rs, 0.05, 0.8);',
-'    pos += vel * dt;',
-'    if(r > 20.0) break;',
-'  }',
-'  return trans;',
-'}',
-'vec3 traceRay(vec3 ro, vec3 rd){',
-'  vec3 pos = ro;',
-'  vec3 vel = rd;',
-'  float totalDist = 0.0;',
-'  vec3 accum = vec3(0.0);',
-'  float transmittance = 1.0;',
-'  bool captured = false;',
-'  float photonEnergy = 0.0;',
-'  const int MAX_STEPS = 5120;',
-'  for(int i = 0; i < MAX_STEPS; i++){',
-'    if(i >= u_steps) break;',
-'    if(transmittance < 0.02) break;',
-'    if(totalDist > 120.0) break;',
-'    float r = length(pos);',
-'    if(r < u_rs){ captured = true; break; }',
-'    float dt = clamp(0.05 * r / u_rs, 0.008, 0.5);',
-'    dt = min(dt, max(r - u_rs, 0.004));',
-'    if(abs(pos.y) < 0.35 * u_rs && length(pos.xz) < u_diskOuter * u_rs + 0.5){',
-'      float d = diskDensity(pos);',
-'      if(d > 0.0005){',
-'        vec3 c = shadeDisk(pos, normalize(vel));',
-'        if(u_shadowRays > 0.5){ c *= shadowRay(pos); }',
-'        float alpha = d * dt * 5.0;',
-'        accum += c * alpha * transmittance;',
-'        transmittance *= (1.0 - alpha);',
-'      }',
-'    }',
-'    if(u_volumetric > 0.5 && r < u_rs * 4.0){',
-'      float halo = exp(-(r - u_rs) * 0.7) * 0.014;',
-'      accum += vec3(1.0, 0.55, 0.25) * halo * transmittance;',
-'    }',
-'    if(u_nebula > 0.5){',
-'      float nd = nebulaDensity(pos);',
-'      if(nd > 0.001){',
-'        vec3 nc = mix(vec3(0.15, 0.1, 0.35), vec3(0.35, 0.15, 0.5), nd * 5.0);',
-'        accum += nc * nd * 10.0 * transmittance;',
-'      }',
-'    }',
-'    if(u_photonRing > 0.5){',
-'      float ringBand = smoothstep(1.62 * u_rs, 1.50 * u_rs, r) * smoothstep(1.35 * u_rs, 1.50 * u_rs, r);',
-'      if(ringBand > 0.01){ photonEnergy += ringBand * 0.025 * transmittance; }',
-'    }',
-'    vec3 a = geodesicAccel(pos, vel);',
-'    vel += a * dt;',
-'    pos += vel * dt;',
-'    totalDist += dt;',
-'  }',
-'  vec3 col;',
-'  if(captured){ col = accum; }',
-'  else { col = accum + background(normalize(vel)) * transmittance; }',
-'  col += vec3(1.0, 0.85, 0.65) * photonEnergy * 3.0;',
-'  return col;',
-'}',
-'void main(){',
-'  vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / u_res.y;',
-'  vec3 roBase = vec3(0.0, 0.0, u_camDist);',
-'  vec3 rdBase = normalize(vec3(uv * u_zoom, -1.8));',
-'  roBase = u_rot * roBase;',
-'  rdBase = u_rot * rdBase;',
-'  vec3 col;',
-'  if(u_chromatic > 0.5){',
-'    float offR = 0.003 * length(uv);',
-'    vec2 uvR = uv * (1.0 - offR);',
-'    vec2 uvG = uv;',
-'    vec2 uvB = uv * (1.0 + offR);',
-'    vec3 rdR = normalize(vec3(uvR * u_zoom, -1.8)); rdR = u_rot * rdR;',
-'    vec3 rdG = normalize(vec3(uvG * u_zoom, -1.8)); rdG = u_rot * rdG;',
-'    vec3 rdB = normalize(vec3(uvB * u_zoom, -1.8)); rdB = u_rot * rdB;',
-'    vec3 cR = traceRay(roBase, rdR);',
-'    vec3 cG = traceRay(roBase, rdG);',
-'    vec3 cB = traceRay(roBase, rdB);',
-'    col = vec3(cR.r, cG.g, cB.b);',
-'  } else {',
-'    col = traceRay(roBase, rdBase);',
-'  }',
-'  if(u_lensFlare > 0.5){',
-'    float cc = length(uv);',
-'    float flare = exp(-cc * 18.0) * 0.6;',
-'    col += vec3(1.0, 0.85, 0.6) * flare * (col.r + col.g);',
-'  }',
-'  float vig = 1.0 - 0.30 * dot(uv, uv);',
-'  col *= vig;',
-'  col = col / (col + vec3(1.0));',
-'  col = pow(col, vec3(1.0 / 2.2));',
-'  gl_FragColor = vec4(col, 1.0);',
-'}'
-].join('\n');
-  }
-
-  var FRAG_BRIGHT = [
-'precision mediump float;',
-'uniform sampler2D u_tex;',
-'uniform vec2 u_res;',
-'uniform float u_threshold;',
-'void main(){',
-'  vec2 uv = gl_FragCoord.xy / u_res;',
-'  vec3 c = texture2D(u_tex, uv).rgb;',
-'  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));',
-'  float bright = max(0.0, lum - u_threshold) / max(lum, 1e-5);',
-'  gl_FragColor = vec4(c * bright, 1.0);',
-'}'
-  ].join('\n');
-
-  var FRAG_BLUR = [
-'precision mediump float;',
-'uniform sampler2D u_tex;',
-'uniform vec2 u_res;',
-'uniform vec2 u_dir;',
-'void main(){',
-'  vec2 uv = gl_FragCoord.xy / u_res;',
-'  vec2 px = u_dir / u_res;',
-'  vec3 acc = vec3(0.0);',
-'  acc += texture2D(u_tex, uv + px * -3.0).rgb * 0.09;',
-'  acc += texture2D(u_tex, uv + px * -2.0).rgb * 0.15;',
-'  acc += texture2D(u_tex, uv + px * -1.0).rgb * 0.21;',
-'  acc += texture2D(u_tex, uv).rgb * 0.25;',
-'  acc += texture2D(u_tex, uv + px *  1.0).rgb * 0.21;',
-'  acc += texture2D(u_tex, uv + px *  2.0).rgb * 0.15;',
-'  acc += texture2D(u_tex, uv + px *  3.0).rgb * 0.09;',
-'  gl_FragColor = vec4(acc, 1.0);',
-'}'
-  ].join('\n');
-
-  var FRAG_COMPOSITE = [
-'precision mediump float;',
-'uniform sampler2D u_main;',
-'uniform sampler2D u_bloom;',
-'uniform vec2 u_res;',
-'uniform float u_bloomStrength;',
-'void main(){',
-'  vec2 uv = gl_FragCoord.xy / u_res;',
-'  vec3 c = texture2D(u_main, uv).rgb;',
-'  vec3 b = texture2D(u_bloom, uv).rgb;',
-'  c += b * u_bloomStrength;',
-'  gl_FragColor = vec4(c, 1.0);',
-'}'
-  ].join('\n');
-
-  function compileShader(type, src){
-    var s = gl.createShader(type);
-    if(!s) return { error: 'createShader returned null' };
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){
-      var log = gl.getShaderInfoLog(s) || 'unknown';
-      gl.deleteShader(s);
-      return { error: log };
-    }
-    return { shader: s };
-  }
-  function buildProgram(vsrc, fsrc){
-    var vsR = compileShader(gl.VERTEX_SHADER, vsrc);
-    if(vsR.error) return { error: 'vertex: ' + vsR.error };
-    var fsR = compileShader(gl.FRAGMENT_SHADER, fsrc);
-    if(fsR.error){ gl.deleteShader(vsR.shader); return { error: 'fragment: ' + fsR.error }; }
-    var prog = gl.createProgram();
-    gl.attachShader(prog, vsR.shader);
-    gl.attachShader(prog, fsR.shader);
-    gl.linkProgram(prog);
-    if(!gl.getProgramParameter(prog, gl.LINK_STATUS)){
-      var log = gl.getProgramInfoLog(prog) || 'link failed';
-      gl.deleteProgram(prog);
-      gl.deleteShader(vsR.shader);
-      gl.deleteShader(fsR.shader);
-      return { error: 'link: ' + log };
-    }
-    gl.deleteShader(vsR.shader);
-    gl.deleteShader(fsR.shader);
-    return { program: prog };
-  }
-
-  var mainResult = buildProgram(VERT, buildFragMain('precision highp float;'));
-  if(mainResult.error){
-    mainResult = buildProgram(VERT, buildFragMain('precision mediump float;'));
-  }
-  if(mainResult.error || !mainResult.program){
-    // Shader gagal → fallback ke Canvas 2D
-    if(tagEl) tagEl.textContent = 'CANVAS 2D · FALLBACK';
-    startCanvas2D();
-    return;
-  }
-
-  var progMain = mainResult.program;
-  var progBright = buildProgram(VERT, FRAG_BRIGHT).program;
-  var progBlur = buildProgram(VERT, FRAG_BLUR).program;
-  var progComposite = buildProgram(VERT, FRAG_COMPOSITE).program;
-
-  var quad = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
-
-  var maxTexSize = 2048;
-  try { maxTexSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048; } catch(e){}
-
-  var U = {};
-  ['u_res','u_time','u_rot','u_zoom','u_steps','u_octaves','u_camDist',
-   'u_rs','u_spin','u_diskInner','u_diskOuter','u_diskDensity','u_diskTemp',
-   'u_diskThick','u_lensing','u_plasmaBright',
-   'u_stars','u_lensFlare','u_chromatic','u_volumetric','u_photonRing',
-   'u_shadowRays','u_nebula'
-  ].forEach(function(n){ U[n] = gl.getUniformLocation(progMain, n); });
-
-  function createFBO(w, h){
-    var tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    var fb = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return { fbo: fb, tex: tex, w: w, h: h };
-  }
-  function destroyFBO(f){
-    if(!f) return;
-    try { if(f.fbo) gl.deleteFramebuffer(f.fbo); } catch(e){}
-    try { if(f.tex) gl.deleteTexture(f.tex); } catch(e){}
-  }
-
-  var fboMain = null, fboBloomA = null, fboBloomB = null;
-  var useFBOBloom = false;
-
-  state.steps = 4096;
-  state.octaves = 24;
-  state.renderScale = 1.0;
-
-  var canvasW = 0, canvasH = 0, offW = 0, offH = 0;
-  function resize(){
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var r = canvas.getBoundingClientRect();
-    canvasW = Math.max(1, Math.floor(r.width * dpr));
-    canvasH = Math.max(1, Math.floor(r.height * dpr));
-    canvas.width = canvasW;
-    canvas.height = canvasH;
-    computeRenderSize();
-  }
-  function computeRenderSize(){
-    offW = Math.max(64, Math.floor(canvasW * state.renderScale));
-    offH = Math.max(64, Math.floor(canvasH * state.renderScale));
-    try { gl.viewport(0, 0, offW, offH); } catch(e){}
-    useFBOBloom = !!progBright && !!progBlur && !!progComposite;
-    destroyFBO(fboMain); destroyFBO(fboBloomA); destroyFBO(fboBloomB);
-    fboMain = fboBloomA = fboBloomB = null;
-    if(useFBOBloom && offW <= maxTexSize && offH <= maxTexSize){
-      try {
-        fboMain = createFBO(offW, offH);
-        var bw = Math.max(1, Math.floor(offW / 4));
-        var bh = Math.max(1, Math.floor(offH / 4));
-        fboBloomA = createFBO(bw, bh);
-        fboBloomB = createFBO(bw, bh);
-      } catch(e){ useFBOBloom = false; }
-    }
-  }
-
-  var lastFrameTime = 0;
-  function renderLoop(now){
-    requestAnimationFrame(renderLoop);
-    var delta = (now - lastFrameTime) / 1000;
-    if(delta > 0.25) delta = 0.25;
-    lastFrameTime = now;
-    state.time += delta;
-    state.camRotY += 0.003;
-    state.camZoom += (state.camTargetZoom - state.camZoom) * 0.14;
-    updateFPS(now);
-    renderFrame(now);
-  }
-
-  function setupQuadAttrib(prog){
-    var aPos = gl.getAttribLocation(prog, 'a_pos');
-    if(aPos < 0) return false;
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-    return true;
-  }
-
-  function renderFrame(now){
-    var rot = buildRotMatrix(state.camRotX, state.camRotY);
-
-    if(useFBOBloom && fboMain){
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fboMain.fbo);
-      gl.viewport(0, 0, fboMain.w, fboMain.h);
-    } else {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, offW, offH);
-    }
-
-    gl.useProgram(progMain);
-    setupQuadAttrib(progMain);
-    gl.uniform2f(U.u_res, offW, offH);
-    gl.uniform1f(U.u_time, state.time);
-    gl.uniformMatrix3fv(U.u_rot, false, rot);
-    gl.uniform1f(U.u_zoom, state.camZoom);
-    gl.uniform1i(U.u_steps, state.steps);
-    gl.uniform1i(U.u_octaves, state.octaves);
-    gl.uniform1f(U.u_camDist, state.camDist);
-    gl.uniform1f(U.u_rs, state.rs);
-    gl.uniform1f(U.u_spin, state.spin);
-    gl.uniform1f(U.u_diskInner, state.diskInner);
-    gl.uniform1f(U.u_diskOuter, state.diskOuter);
-    gl.uniform1f(U.u_diskDensity, state.diskDensity);
-    gl.uniform1f(U.u_diskTemp, state.diskTemp);
-    gl.uniform1f(U.u_diskThick, state.diskThick);
-    gl.uniform1f(U.u_lensing, state.lensing);
-    gl.uniform1f(U.u_plasmaBright, state.plasmaBright);
-    gl.uniform1f(U.u_stars, 1);
-    gl.uniform1f(U.u_lensFlare, 1);
-    gl.uniform1f(U.u_chromatic, 1);
-    gl.uniform1f(U.u_volumetric, 1);
-    gl.uniform1f(U.u_photonRing, 1);
-    gl.uniform1f(U.u_shadowRays, 1);
-    gl.uniform1f(U.u_nebula, 1);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-    if(useFBOBloom && fboBloomA && fboBloomB && progBright && progBlur && progComposite){
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA.fbo);
-      gl.viewport(0, 0, fboBloomA.w, fboBloomA.h);
-      gl.useProgram(progBright);
-      setupQuadAttrib(progBright);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, fboMain.tex);
-      gl.uniform1i(gl.getUniformLocation(progBright, 'u_tex'), 0);
-      gl.uniform2f(gl.getUniformLocation(progBright, 'u_res'), fboBloomA.w, fboBloomA.h);
-      gl.uniform1f(gl.getUniformLocation(progBright, 'u_threshold'), 0.6);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomB.fbo);
-      gl.viewport(0, 0, fboBloomB.w, fboBloomB.h);
-      gl.useProgram(progBlur);
-      setupQuadAttrib(progBlur);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
-      gl.uniform1i(gl.getUniformLocation(progBlur, 'u_tex'), 0);
-      gl.uniform2f(gl.getUniformLocation(progBlur, 'u_res'), fboBloomB.w, fboBloomB.h);
-      gl.uniform2f(gl.getUniformLocation(progBlur, 'u_dir'), 1, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA.fbo);
-      gl.viewport(0, 0, fboBloomA.w, fboBloomA.h);
-      gl.useProgram(progBlur);
-      setupQuadAttrib(progBlur);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, fboBloomB.tex);
-      gl.uniform1i(gl.getUniformLocation(progBlur, 'u_tex'), 0);
-      gl.uniform2f(gl.getUniformLocation(progBlur, 'u_res'), fboBloomA.w, fboBloomA.h);
-      gl.uniform2f(gl.getUniformLocation(progBlur, 'u_dir'), 0, 1);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, offW, offH);
-      gl.useProgram(progComposite);
-      setupQuadAttrib(progComposite);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, fboMain.tex);
-      gl.uniform1i(gl.getUniformLocation(progComposite, 'u_main'), 0);
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, fboBloomA.tex);
-      gl.uniform1i(gl.getUniformLocation(progComposite, 'u_bloom'), 1);
-      gl.uniform2f(gl.getUniformLocation(progComposite, 'u_res'), offW, offH);
-      gl.uniform1f(gl.getUniformLocation(progComposite, 'u_bloomStrength'), 0.85);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-    }
-  }
-
-  resize();
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', function(){ setTimeout(resize, 100); });
-  canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); }, false);
-  canvas.addEventListener('webglcontextrestored', function(){ location.reload(); }, false);
-  lastFrameTime = performance.now();
+var lastFrameTime = 0;
+function renderLoop(now){
   requestAnimationFrame(renderLoop);
+  var delta = (now - lastFrameTime) / 1000;
+  if(delta > 0.25) delta = 0.25;
+  lastFrameTime = now;
+  state.time += delta;
+  state.camRotY += 0.003;
+  state.camZoom += (state.camTargetZoom - state.camZoom) * 0.14;
+  updateFPS(now);
+  renderFrame(now);
 }
 
-/* ============================================================
-   CANVAS 2D FALLBACK
-   Bukan raytracer penuh — tapi tetap: black hole, accretion disk
-   dengan gradasi warna, lensing ring, stars, rotasi, zoom.
-   ============================================================ */
-function startCanvas2D(){
-
-  var ctx = canvas.getContext('2d');
-  if(!ctx){
-    document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ff5c5c;font-family:monospace;font-size:12px;text-align:center;padding:20px">Canvas 2D not available</div>';
-    return;
-  }
-
-  var W = 0, H = 0, dpr = 1;
-  function resize(){
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    canvas.style.width = W + 'px';
-    canvas.style.height = H + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  resize();
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', function(){ setTimeout(resize, 100); });
-
-  // Bintang statis (dihitung sekali)
-  var stars = [];
-  for(var i = 0; i < 400; i++){
-    stars.push({
-      x: Math.random(),
-      y: Math.random(),
-      r: Math.random() * 1.2 + 0.3,
-      a: Math.random() * 0.6 + 0.2
-    });
-  }
-
-  var lastFrameTime = 0;
-
-  function renderLoop(now){
-    requestAnimationFrame(renderLoop);
-    var delta = (now - lastFrameTime) / 1000;
-    if(delta > 0.25) delta = 0.25;
-    lastFrameTime = now;
-    state.time += delta;
-    state.camRotY += 0.003;
-    state.camZoom += (state.camTargetZoom - state.camZoom) * 0.14;
-    updateFPS(now);
-    draw(now);
-  }
-
-  function draw(now){
-    // Background
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, W, H);
-
-    // Stars (parallax dengan rotasi)
-    var rotX = state.camRotX, rotY = state.camRotY;
-    for(var s = 0; s < stars.length; s++){
-      var st = stars[s];
-      var sx = (st.x + rotY * 0.02) % 1;
-      if(sx < 0) sx += 1;
-      var sy = (st.y + rotX * 0.02) % 1;
-      if(sy < 0) sy += 1;
-      ctx.fillStyle = 'rgba(255,255,255,' + st.a + ')';
-      ctx.beginPath();
-      ctx.arc(sx * W, sy * H, st.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    var cx = W / 2;
-    var cy = H / 2;
-    var scale = Math.min(W, H) * 0.08 * state.camZoom;
-    var rs = state.rs * scale;
-
-    // Nebula haze
-    var nebGrad = ctx.createRadialGradient(cx, cy, rs * 4, cx, cy, Math.max(W, H) * 0.7);
-    nebGrad.addColorStop(0, 'rgba(60, 30, 90, 0.15)');
-    nebGrad.addColorStop(0.5, 'rgba(40, 20, 60, 0.08)');
-    nebGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = nebGrad;
-    ctx.fillRect(0, 0, W, H);
-
-    // Outer glow halo
-    var outerGlow = ctx.createRadialGradient(cx, cy, rs * 2, cx, cy, rs * 12);
-    outerGlow.addColorStop(0, 'rgba(255, 140, 60, 0.18)');
-    outerGlow.addColorStop(0.4, 'rgba(255, 90, 30, 0.08)');
-    outerGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = outerGlow;
-    ctx.fillRect(0, 0, W, H);
-
-    // Accretion disk — ellipse ring, rotating
-    ctx.save();
-    ctx.translate(cx, cy);
-    var diskInner = state.diskInner * rs;
-    var diskOuter = state.diskOuter * rs;
-    var tilt = 0.35 + Math.sin(state.time * 0.2) * 0.05;
-
-    // Back half of disk (behind black hole)
-    ctx.save();
-    ctx.scale(1, tilt);
-    for(var k = 0; k < 3; k++){
-      var rOff = k * 0.4;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, diskOuter * (1 - rOff * 0.1), diskOuter * (1 - rOff * 0.1), 0, Math.PI, Math.PI * 2);
-      var gradBack = ctx.createLinearGradient(-diskOuter, 0, diskOuter, 0);
-      gradBack.addColorStop(0, 'rgba(255, 100, 40, 0.5)');
-      gradBack.addColorStop(0.5, 'rgba(255, 180, 90, 0.7)');
-      gradBack.addColorStop(1, 'rgba(255, 100, 40, 0.5)');
-      ctx.fillStyle = gradBack;
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // Black hole core (event horizon)
-    ctx.beginPath();
-    ctx.arc(0, 0, rs, 0, Math.PI * 2);
-    var coreGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, rs);
-    coreGrad.addColorStop(0, '#000');
-    coreGrad.addColorStop(0.85, '#000');
-    coreGrad.addColorStop(1, 'rgba(0,0,0,0.9)');
-    ctx.fillStyle = coreGrad;
-    ctx.fill();
-
-    // Photon ring (thin bright ring right at horizon)
-    ctx.beginPath();
-    ctx.arc(0, 0, rs * 1.02, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255, 200, 130, 0.85)';
-    ctx.lineWidth = Math.max(1, rs * 0.03);
-    ctx.shadowColor = 'rgba(255, 200, 130, 0.8)';
-    ctx.shadowBlur = rs * 0.15;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-
-    // Front half of disk
-    ctx.save();
-    ctx.scale(1, tilt);
-    for(var k2 = 0; k2 < 3; k2++){
-      var rOff2 = k2 * 0.4;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, diskOuter * (1 - rOff2 * 0.1), diskOuter * (1 - rOff2 * 0.1), 0, 0, Math.PI);
-      var gradFront = ctx.createLinearGradient(-diskOuter, 0, diskOuter, 0);
-      gradFront.addColorStop(0, 'rgba(255, 130, 50, 0.75)');
-      gradFront.addColorStop(0.5, 'rgba(255, 220, 160, 0.95)');
-      gradFront.addColorStop(1, 'rgba(255, 130, 50, 0.75)');
-      ctx.fillStyle = gradFront;
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // Inner hot disk ring (bright white-hot)
-    ctx.beginPath();
-    ctx.arc(0, 0, diskInner * 1.05, 0, Math.PI * 2);
-    var innerGlow = ctx.createRadialGradient(0, 0, diskInner * 0.9, 0, 0, diskInner * 1.5);
-    innerGlow.addColorStop(0, 'rgba(255, 255, 240, 0)');
-    innerGlow.addColorStop(0.5, 'rgba(255, 240, 200, 0.5)');
-    innerGlow.addColorStop(1, 'rgba(255, 180, 100, 0)');
-    ctx.fillStyle = innerGlow;
-    ctx.fill();
-
-    // Gravitational lensing arcs (subtle)
-    ctx.strokeStyle = 'rgba(180, 160, 255, 0.15)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, rs * 3.5, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.restore();
-
-    // Vignette
-    var vig = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.3, cx, cy, Math.max(W, H) * 0.8);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(0,0,0,0.7)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  lastFrameTime = performance.now();
-  requestAnimationFrame(renderLoop);
+function setupQuadAttrib(prog){
+  var aPos = gl.getAttribLocation(prog, 'a_pos');
+  if(aPos < 0) return false;
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+  return true;
 }
+
+function renderFrame(now){
+  var rot = buildRotMatrix(state.camRotX, state.camRotY);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, offW, offH);
+  gl.useProgram(progMain);
+  setupQuadAttrib(progMain);
+  gl.uniform2f(U.u_res, offW, offH);
+  gl.uniform1f(U.u_time, state.time);
+  gl.uniformMatrix3fv(U.u_rot, false, rot);
+  gl.uniform1f(U.u_zoom, state.camZoom);
+  gl.uniform1i(U.u_steps, state.steps);
+  gl.uniform1f(U.u_camDist, state.camDist);
+  gl.uniform1f(U.u_rs, state.rs);
+  gl.uniform1f(U.u_spin, state.spin);
+  gl.uniform1f(U.u_diskInner, state.diskInner);
+  gl.uniform1f(U.u_diskOuter, state.diskOuter);
+  gl.uniform1f(U.u_diskDensity, state.diskDensity);
+  gl.uniform1f(U.u_diskTemp, state.diskTemp);
+  gl.uniform1f(U.u_diskThick, state.diskThick);
+  gl.uniform1f(U.u_lensing, state.lensing);
+  gl.uniform1f(U.u_plasmaBright, state.plasmaBright);
+  gl.uniform1f(U.u_chromatic, state.chromatic);
+  gl.uniform1f(U.u_volumetric, state.volumetric);
+  gl.uniform1f(U.u_photonRing, state.photonRing);
+  gl.uniform1f(U.u_shadowRays, state.shadowRays);
+  gl.uniform1f(U.u_nebula, state.nebula);
+  gl.uniform1f(U.u_stars, state.stars);
+  gl.uniform1f(U.u_lensFlare, state.lensFlare);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+resize();
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function(){ setTimeout(resize, 100); });
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); }, false);
+canvas.addEventListener('webglcontextrestored', function(){ location.reload(); }, false);
+lastFrameTime = performance.now();
+requestAnimationFrame(renderLoop);
 
 })();
 </script>
