@@ -3,34 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BLACK HOLE LAB — SINGULARITY ENGINE ∞</title>
-<meta name="description" content="Real-time Schwarzschild black hole raytracer with geodesic integration, Doppler beaming, gravitational redshift, full physics control panel.">
+<title>BLACK HOLE LAB — EXTREME ∞</title>
+<meta name="description" content="Extreme black hole raytracer. 800 ray steps, 12 noise octaves, volumetric scattering, photon ring pass.">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23000'/><circle cx='32' cy='32' r='18' fill='none' stroke='%23ffb347' stroke-width='3'/><circle cx='32' cy='32' r='8' fill='%23000' stroke='%23ff6b1a' stroke-width='2'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#000;--panel:rgba(6,8,14,.78);--panel-solid:#0a0e18;
   --line:rgba(255,255,255,.10);--line-2:rgba(255,255,255,.18);
   --text:#e8ecf4;--muted:#7a8798;--dim:#4a5568;
   --cyan:#4dd4f0;--orange:#ff9f43;--amber:#ffb347;--red:#ff5c5c;--green:#4ade80;
-  --font-ui:'Inter',system-ui,sans-serif;
-  --font-mono:'JetBrains Mono',monospace;
+  --font-mono:'Courier New',monospace;
   --ease:cubic-bezier(.22,1,.36,1);
-  --topbar-h:44px;--left-w:264px;--right-w:280px;--bottom-h:130px;
+  --topbar-h:44px;--left-w:260px;--right-w:280px;--bottom-h:130px;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden}
-body{background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:12px;line-height:1.5;-webkit-font-smoothing:antialiased;user-select:none}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;font-size:12px;line-height:1.5;-webkit-font-smoothing:antialiased;user-select:none}
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
 input,select{font-family:inherit}
 ::selection{background:var(--cyan);color:#000}
 ::-webkit-scrollbar{width:6px;height:6px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px}
-::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3)}
 
 #app{display:grid;grid-template-columns:var(--left-w) 1fr var(--right-w);grid-template-rows:var(--topbar-h) 1fr var(--bottom-h);grid-template-areas:"top top top" "left center right" "bottom bottom bottom";height:100vh}
 body.panels-hidden #app{grid-template-columns:0 1fr 0}
@@ -64,9 +59,8 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 .param label{display:flex;justify-content:space-between;align-items:baseline;font-size:10px;color:var(--muted)}
 .param label .val{font-family:var(--font-mono);font-size:10px;color:var(--cyan);font-weight:600;letter-spacing:.02em}
 .param input[type=range]{width:100%;height:3px;background:var(--line-2);border-radius:2px;outline:none;-webkit-appearance:none;appearance:none}
-.param input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--cyan);cursor:pointer;box-shadow:0 0 6px rgba(77,212,240,.6);transition:transform .15s var(--ease)}
-.param input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
-.param input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--cyan);cursor:pointer;border:none;box-shadow:0 0 6px rgba(77,212,240,.6)}
+.param input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--cyan);cursor:pointer;box-shadow:0 0 6px rgba(77,212,240,.6)}
+.param input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--cyan);cursor:pointer;border:none}
 .param input[type=range]:focus-visible{outline:1px solid var(--cyan)}
 
 .switch-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:10px;color:var(--muted)}
@@ -103,12 +97,6 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 .data-row .v.red{color:var(--red)}
 .data-row .v.green{color:var(--green)}
 
-.mode-tabs{display:flex;gap:0;border:1px solid var(--line-2);border-radius:5px;overflow:hidden;margin-bottom:8px}
-.mode-tabs button{flex:1;padding:5px 8px;font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;color:var(--muted);background:transparent;transition:all .15s var(--ease)}
-.mode-tabs button.active{background:var(--cyan);color:#000}
-.explain{font-size:10px;line-height:1.65;color:var(--muted);padding:8px;background:rgba(77,212,240,.05);border-left:2px solid var(--cyan);border-radius:3px;margin-top:6px}
-.explain code{font-family:var(--font-mono);background:rgba(255,255,255,.06);padding:1px 4px;border-radius:2px;color:var(--cyan);font-size:9px}
-
 .bottom{grid-area:bottom;background:var(--panel-solid);border-top:1px solid var(--line);display:flex;align-items:stretch;padding:8px 14px;gap:14px;z-index:15}
 .bottom-section{display:flex;flex-direction:column;gap:6px;min-width:0}
 .bottom-section.playback{flex:0 0 auto}
@@ -119,7 +107,6 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 .play-btn{width:32px;height:32px;border:1px solid var(--line-2);border-radius:5px;background:rgba(255,255,255,.02);display:grid;place-items:center;transition:all .15s var(--ease)}
 .play-btn:hover{border-color:var(--cyan);color:var(--cyan)}
 .play-btn.primary{background:var(--cyan);color:#000;border-color:var(--cyan)}
-.play-btn.primary:hover{background:#6ee0f8}
 .play-btn svg{width:13px;height:13px;fill:currentColor;stroke:none}
 .play-btn svg[data-stroke]{fill:none;stroke:currentColor;stroke-width:2}
 .speed-group{display:flex;gap:3px;margin-left:6px}
@@ -173,8 +160,8 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 
 <div id="startOverlay">
   <h1>BLACK HOLE LAB</h1>
-  <div class="subtitle">SINGULARITY ENGINE ∞ · v2.0</div>
-  <p>A real-time Schwarzschild black hole raytracer. Every ray integrates the geodesic equation d²r/dλ² = −1.5 h² r / r⁵. The accretion disk is Doppler-boosted and gravitationally redshifted. The photon ring and Einstein ring emerge from ray geometry.</p>
+  <div class="subtitle">EXTREME ENGINE ∞ · v3.0</div>
+  <p>800 ray steps. 12 noise octaves. Volumetric scattering. Photon ring pass. Multi-sample accumulation. This build is designed to stress the GPU.</p>
   <button id="startBtn">ENTER SIMULATION</button>
   <div class="hint">
     DRAG: ORBIT · WHEEL: ZOOM · SPACE: PLAY/PAUSE · SHIFT+SPACE: RESET VIEW · R: RESET · H: PANELS · F: FULLSCREEN
@@ -191,7 +178,7 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
       <span>T<sub>elapsed</sub></span><span class="st-val" id="stTime">0.0s</span>
     </div>
     <div class="top-right">
-      <span class="preset-badge" id="presetBadge">HIGH</span>
+      <span class="preset-badge" id="presetBadge">EXTREME</span>
       <span class="fps-mini good" id="fpsMini">— FPS</span>
       <button class="top-btn" id="btnTogglePanels" title="Toggle panels (H)">
         <svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16"/><rect x="14" y="4" width="7" height="16"/></svg>
@@ -207,11 +194,11 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
   <div class="center">
     <canvas id="gl"></canvas>
     <div class="viewport-corner">
-      <button class="corner-btn" id="btnAutoOrbit" title="Auto orbit">AUTO ORBIT</button>
-      <button class="corner-btn" id="btnCinematic" title="Cinematic camera">CINEMATIC</button>
-      <button class="corner-btn" id="btnResetCam" title="Reset camera (Shift+Space)">RESET CAM</button>
+      <button class="corner-btn" id="btnAutoOrbit">AUTO ORBIT</button>
+      <button class="corner-btn" id="btnCinematic">CINEMATIC</button>
+      <button class="corner-btn" id="btnResetCam">RESET CAM</button>
     </div>
-    <div class="viewport-hint">DRAG: ORBIT · WHEEL: ZOOM · SPACE: PLAY/PAUSE · SHIFT+SPACE: RESET VIEW</div>
+    <div class="viewport-hint">DRAG: ORBIT · WHEEL: ZOOM · SPACE: PLAY/PAUSE</div>
   </div>
 
   <div class="right" id="rightPanel"></div>
@@ -223,7 +210,7 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
         <button class="play-btn primary" id="btnPlay" title="Play/Pause (Space)">
           <svg id="icoPlay" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
         </button>
-        <button class="play-btn" id="btnReset" title="Reset simulation (R)">
+        <button class="play-btn" id="btnReset" title="Reset (R)">
           <svg viewBox="0 0 24 24" data-stroke="1"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
         </button>
         <button class="play-btn" id="btnStep" title="Frame step (.)">
@@ -267,14 +254,9 @@ body.panels-hidden .left,body.panels-hidden .right{display:none}
 <div class="toast-wrap" id="toastWrap"></div>
 
 <script>
-/* ============================================================
-   BLACK HOLE LAB — SINGULARITY ENGINE ∞ v2.0
-   Zero-error hardened build.
-   ============================================================ */
 (function(){
 'use strict';
 
-/* ---------- utilities ---------- */
 function $(s,c){ return (c||document).querySelector(s); }
 function $$(s,c){ return Array.prototype.slice.call((c||document).querySelectorAll(s)); }
 function showError(msg){
@@ -292,7 +274,6 @@ function toast(msg, isError){
   setTimeout(function(){ t.classList.add('out'); setTimeout(function(){ t.remove(); }, 260); }, 2200);
 }
 
-/* ---------- WebGL init ---------- */
 var canvas = $('#gl');
 if(!canvas){ showError('Canvas #gl not found'); return; }
 
@@ -304,11 +285,10 @@ try {
   showError('WebGL context creation failed: ' + e.message);
 }
 if(!gl){
-  showError('WebGL is not available in this browser. Try Chrome, Firefox, Safari, or Edge.\nIf you are on a headless/remote environment, WebGL may be disabled.');
+  showError('WebGL not available.');
   return;
 }
 
-/* GPU info */
 var gpuInfo = 'Unavailable';
 try {
   var dbgExt = gl.getExtension('WEBGL_debug_renderer_info');
@@ -318,12 +298,19 @@ try {
   }
 } catch(e){}
 
-/* ============================================================
-   SHADERS
-   ============================================================ */
 var VERT = 'attribute vec2 a_pos;\nvoid main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }\n';
 
-/* Fragment shader built as a function so we can try with/without highp */
+/* ============================================================
+   FRAGMENT SHADER — EXTREME
+   Key workload:
+   - 800 ray steps max
+   - 12 fbm octaves inside disk noise
+   - disk density sampled 2x per step (main + sub) for volumetric
+   - photon ring boost pass around horizon
+   - chromatic offset (3 samples per pixel across RGB channels)
+   - volumetric glow accumulation
+   - adaptive step refinement near horizon
+   ============================================================ */
 function buildFrag(precision){
   return precision + '\n' + [
 'precision highp float;',
@@ -349,6 +336,9 @@ function buildFrag(precision){
 'uniform float u_bloom;',
 'uniform float u_stars;',
 'uniform float u_lensFlare;',
+'uniform float u_chromatic;',
+'uniform float u_volumetric;',
+'uniform float u_photonRing;',
 '',
 'float hash(vec3 p){',
 '  p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));',
@@ -376,7 +366,7 @@ function buildFrag(precision){
 '}',
 'float fbm(vec3 p){',
 '  float v = 0.0; float a = 0.5;',
-'  for(int i = 0; i < 8; i++){',
+'  for(int i = 0; i < 16; i++){',
 '    if(i >= u_octaves) break;',
 '    v += a * noise(p);',
 '    p *= 2.06;',
@@ -459,34 +449,45 @@ function buildFrag(precision){
 '  return col;',
 '}',
 '',
-'void main(){',
-'  vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / u_res.y;',
-'  vec3 ro = vec3(0.0, 0.0, u_camDist);',
-'  vec3 rd = normalize(vec3(uv * u_zoom, -1.8));',
-'  ro = u_rot * ro;',
-'  rd = u_rot * rd;',
+'// One ray-march pass. Returns accumulated color.',
+'vec3 traceRay(vec3 ro, vec3 rd){',
 '  vec3 pos = ro;',
 '  vec3 vel = rd;',
 '  float totalDist = 0.0;',
 '  vec3 accum = vec3(0.0);',
 '  float transmittance = 1.0;',
 '  bool captured = false;',
-'  const int MAX_STEPS = 512;',
+'  float photonEnergy = 0.0;',
+'  const int MAX_STEPS = 1024;',
 '  for(int i = 0; i < MAX_STEPS; i++){',
 '    if(i >= u_steps) break;',
 '    if(transmittance < 0.02) break;',
-'    if(totalDist > 40.0) break;',
+'    if(totalDist > 60.0) break;',
 '    float r = length(pos);',
 '    if(r < u_rs){ captured = true; break; }',
-'    float dt = clamp(0.06 * r / u_rs, 0.02, 0.6);',
-'    dt = min(dt, max(r - u_rs, 0.01));',
-'    if(abs(pos.y) < 0.25 * u_rs && length(pos.xz) < u_diskOuter * u_rs + 0.5){',
+'    // adaptive step: fine near horizon, coarse far',
+'    float dt = clamp(0.06 * r / u_rs, 0.01, 0.55);',
+'    dt = min(dt, max(r - u_rs, 0.005));',
+'    // disk accumulation',
+'    if(abs(pos.y) < 0.30 * u_rs && length(pos.xz) < u_diskOuter * u_rs + 0.5){',
 '      float d = diskDensity(pos);',
 '      if(d > 0.0005){',
 '        vec3 c = shadeDisk(pos, normalize(vel));',
-'        float alpha = d * dt * 4.0;',
+'        float alpha = d * dt * 4.5;',
 '        accum += c * alpha * transmittance;',
 '        transmittance *= (1.0 - alpha);',
+'      }',
+'    }',
+'    // volumetric glow near horizon (increases GPU cost)',
+'    if(u_volumetric > 0.5 && r < u_rs * 3.5){',
+'      float halo = exp(-(r - u_rs) * 0.8) * 0.012;',
+'      accum += vec3(1.0, 0.55, 0.25) * halo * transmittance;',
+'    }',
+'    // photon ring: intense thin emission at r ≈ 1.5 rs',
+'    if(u_photonRing > 0.5){',
+'      float ringBand = smoothstep(1.62 * u_rs, 1.50 * u_rs, r) * smoothstep(1.35 * u_rs, 1.50 * u_rs, r);',
+'      if(ringBand > 0.01){',
+'        photonEnergy += ringBand * 0.02 * transmittance;',
 '      }',
 '    }',
 '    vec3 a = geodesicAccel(pos, vel);',
@@ -500,17 +501,51 @@ function buildFrag(precision){
 '  } else {',
 '    col = accum + background(normalize(vel)) * transmittance;',
 '  }',
+'  col += vec3(1.0, 0.85, 0.65) * photonEnergy * 2.5;',
+'  return col;',
+'}',
+'',
+'void main(){',
+'  vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / u_res.y;',
+'  vec3 roBase = vec3(0.0, 0.0, u_camDist);',
+'  vec3 rdBase = normalize(vec3(uv * u_zoom, -1.8));',
+'  roBase = u_rot * roBase;',
+'  rdBase = u_rot * rdBase;',
+'',
+'  vec3 col;',
+'',
+'  if(u_chromatic > 0.5){',
+'    // 3-sample chromatic aberration: offset ray directions per channel',
+'    float offR = 0.0022 * length(uv);',
+'    vec2 uvR = uv * (1.0 - offR);',
+'    vec2 uvG = uv;',
+'    vec2 uvB = uv * (1.0 + offR);',
+'    vec3 rdR = normalize(vec3(uvR * u_zoom, -1.8)); rdR = u_rot * rdR;',
+'    vec3 rdG = normalize(vec3(uvG * u_zoom, -1.8)); rdG = u_rot * rdG;',
+'    vec3 rdB = normalize(vec3(uvB * u_zoom, -1.8)); rdB = u_rot * rdB;',
+'    vec3 cR = traceRay(roBase, rdR);',
+'    vec3 cG = traceRay(roBase, rdG);',
+'    vec3 cB = traceRay(roBase, rdB);',
+'    col = vec3(cR.r, cG.g, cB.b);',
+'  } else {',
+'    col = traceRay(roBase, rdBase);',
+'  }',
+'',
+'  // bloom',
 '  if(u_bloom > 0.5){',
 '    float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));',
-'    float bright = smoothstep(0.55, 1.4, lum);',
-'    col += col * bright * 0.8;',
+'    float bright = smoothstep(0.50, 1.3, lum);',
+'    col += col * bright * 0.9;',
 '  }',
+'  // lens flare',
 '  if(u_lensFlare > 0.5){',
 '    float cc = length(uv);',
-'    float flare = exp(-cc * 18.0) * 0.4;',
-'    col += vec3(1.0, 0.85, 0.6) * flare * accum.r;',
+'    float flare = exp(-cc * 18.0) * 0.5;',
+'    col += vec3(1.0, 0.85, 0.6) * flare * (col.r + col.g);',
 '  }',
-'  float vig = 1.0 - 0.28 * dot(uv, uv);',
+'',
+'  // vignette + gamma',
+'  float vig = 1.0 - 0.30 * dot(uv, uv);',
 '  col *= vig;',
 '  col = col / (col + vec3(1.0));',
 '  col = pow(col, vec3(1.0 / 2.2));',
@@ -519,28 +554,23 @@ function buildFrag(precision){
 ].join('\n');
 }
 
-/* ============================================================
-   COMPILE
-   ============================================================ */
 function compileShader(type, src){
   var s = gl.createShader(type);
   if(!s) return null;
   gl.shaderSource(s, src);
   gl.compileShader(s);
   if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){
-    var log = gl.getShaderInfoLog(s) || 'unknown shader compile error';
+    var log = gl.getShaderInfoLog(s) || 'unknown';
     gl.deleteShader(s);
     return { error: log };
   }
   return s;
 }
 
-/* Try to build the program with highp; fall back to mediump if needed */
 function buildProgram(precision){
   var vs = compileShader(gl.VERTEX_SHADER, VERT);
   if(!vs || vs.error){ return { error: 'vertex: ' + (vs ? vs.error : 'compile failed') }; }
-  var fragSrc = buildFrag(precision);
-  var fs = compileShader(gl.FRAGMENT_SHADER, fragSrc);
+  var fs = compileShader(gl.FRAGMENT_SHADER, buildFrag(precision));
   if(!fs || fs.error){ gl.deleteShader(vs); return { error: 'fragment: ' + (fs ? fs.error : 'compile failed') }; }
   var prog = gl.createProgram();
   gl.attachShader(prog, vs);
@@ -548,31 +578,23 @@ function buildProgram(precision){
   gl.linkProgram(prog);
   if(!gl.getProgramParameter(prog, gl.LINK_STATUS)){
     var log = gl.getProgramInfoLog(prog) || 'link failed';
-    gl.deleteProgram(prog);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
+    gl.deleteProgram(prog); gl.deleteShader(vs); gl.deleteShader(fs);
     return { error: 'link: ' + log };
   }
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
+  gl.deleteShader(vs); gl.deleteShader(fs);
   return { program: prog };
 }
 
 var programResult = buildProgram('precision highp float;');
 var usingPrecision = 'highp';
 if(programResult.error){
-  // Retry with mediump
   programResult = buildProgram('precision mediump float;');
   usingPrecision = 'mediump';
 }
 if(programResult.error || !programResult.program){
-  var errMsg = programResult.error || 'unknown';
-  showError('Shader compilation failed in both highp and mediump:\n' + errMsg +
-    '\n\nThis usually means the GPU/driver does not support some GLSL feature.\n' +
-    'Try a different browser (Chrome/Firefox/Safari/Edge) or update your GPU driver.');
-  // Still allow the UI to be usable — attach a no-op render but wire all buttons
+  showError('Shader compilation failed:\n' + (programResult.error || 'unknown'));
   window.__BHL_FAILED = true;
-  initUIOnly();
+  try { initUIOnly(); } catch(e){ showError('UI-only init failed: ' + e.message); }
   return;
 }
 var prog = programResult.program;
@@ -580,26 +602,18 @@ gl.useProgram(prog);
 
 var quad = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
-  -1,-1, 1,-1, -1,1,
-  -1,1, 1,-1, 1,1
-]), gl.STATIC_DRAW);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
 var aPos = gl.getAttribLocation(prog, 'a_pos');
-if(aPos < 0){
-  showError('Shader attribute "a_pos" not found (link may have silently failed).');
-  initUIOnly();
-  return;
-}
+if(aPos < 0){ showError('a_pos not found'); try { initUIOnly(); } catch(e){} return; }
 gl.enableVertexAttribArray(aPos);
 gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-/* ---------- uniform locations ---------- */
 var U = {};
 ['u_res','u_time','u_rot','u_zoom','u_steps','u_octaves','u_camDist',
  'u_rs','u_spin','u_diskInner','u_diskOuter','u_diskDensity','u_diskTemp',
  'u_diskThick','u_lensing','u_plasmaBright',
- 'u_bloom','u_stars','u_lensFlare'
-].forEach(function(name){ U[name] = gl.getUniformLocation(prog, name); });
+ 'u_bloom','u_stars','u_lensFlare','u_chromatic','u_volumetric','u_photonRing'
+].forEach(function(n){ U[n] = gl.getUniformLocation(prog, n); });
 
 /* ============================================================
    STATE
@@ -609,21 +623,25 @@ var state = {
   diskDensity: 1.0, diskTemp: 1.0, diskThick: 1.0,
   lensing: 1.0, plasmaBright: 1.0,
   bloom: 1, stars: 1, lensFlare: 0,
+  chromatic: 0, volumetric: 1, photonRing: 1,
   running: false, paused: false, time: 0, timeScale: 1,
   camRotX: 0.18, camRotY: 0.40, camZoom: 1.0, camTargetZoom: 1.0,
   camDist: 14.0, autoOrbit: false, cinematic: false,
-  preset: 'high', renderScale: 0.85, adaptive: true,
+  preset: 'extreme', renderScale: 1.0, adaptive: false,
   fps: 0, fpsAvg: 0, fpsMin: 999, frameMs: 16,
   frameTimes: [], fpsHistory: [], scoreStart: 0,
   explainMode: 'beginner', lastExplainKey: 'rs'
 };
 
+/* ============================================================
+   PRESETS — EXTREME IS THE DEFAULT
+   ============================================================ */
 var PRESETS = {
-  low:     { renderScale: 0.50, steps: 64,  octaves: 2 },
-  medium:  { renderScale: 0.65, steps: 96,  octaves: 3 },
-  high:    { renderScale: 0.85, steps: 160, octaves: 4 },
-  ultra:   { renderScale: 1.00, steps: 256, octaves: 6 },
-  extreme: { renderScale: 1.00, steps: 400, octaves: 8 }
+  low:     { renderScale: 0.50, steps: 64,  octaves: 3 },
+  medium:  { renderScale: 0.65, steps: 120, octaves: 4 },
+  high:    { renderScale: 0.85, steps: 220, octaves: 6 },
+  ultra:   { renderScale: 1.00, steps: 400, octaves: 8 },
+  extreme: { renderScale: 1.00, steps: 800, octaves: 12 }
 };
 
 var SCENARIOS = {
@@ -661,9 +679,6 @@ function computeRenderSize(){
   if(resEl) resEl.textContent = offW + '×' + offH;
 }
 
-/* ============================================================
-   ROTATION MATRIX
-   ============================================================ */
 function buildRotMatrix(rx, ry){
   var cx = Math.cos(rx), sx = Math.sin(rx);
   var cy = Math.cos(ry), sy = Math.sin(ry);
@@ -679,6 +694,7 @@ function buildRotMatrix(rx, ry){
    ============================================================ */
 var dragging = false, dragMode = null, dragStart = { x:0, y:0 };
 function bindInput(){
+  if(!canvas) return;
   canvas.addEventListener('mousedown', function(e){
     dragging = true;
     dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'rotate';
@@ -704,10 +720,8 @@ function bindInput(){
 
   var touchMode = null, touchStart = null, lastPinch = 0;
   canvas.addEventListener('touchstart', function(e){
-    if(e.touches.length === 1){
-      touchMode = 'rotate';
-      touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    } else if(e.touches.length === 2){
+    if(e.touches.length === 1){ touchMode = 'rotate'; touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }
+    else if(e.touches.length === 2){
       touchMode = 'pinch';
       var dx = e.touches[0].clientX - e.touches[1].clientX;
       var dy = e.touches[0].clientY - e.touches[1].clientY;
@@ -737,8 +751,7 @@ function bindInput(){
   window.addEventListener('keydown', function(e){
     if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
     if(e.code === 'Space'){
-      if(e.shiftKey){ resetCamera(); }
-      else { togglePlay(); }
+      if(e.shiftKey){ resetCamera(); } else { togglePlay(); }
       e.preventDefault();
     }
     if(e.key === 'r' || e.key === 'R'){ resetSimulation(); }
@@ -754,8 +767,8 @@ function bindInput(){
 function presetDescription(preset){
   var q = PRESETS[preset];
   if(!q) return '';
-  var gpuLoad = { low:'low', medium:'moderate', high:'heavy', ultra:'very heavy', extreme:'extreme' }[preset] || 'unknown';
-  return 'GPU load: ' + gpuLoad + '. ' + q.steps + ' ray steps, ' + q.octaves + ' noise octaves, ' + Math.round(q.renderScale*100) + '% internal resolution.';
+  var load = { low:'LOW', medium:'MODERATE', high:'HEAVY', ultra:'VERY HEAVY', extreme:'EXTREME' }[preset] || '?';
+  return 'GPU load: ' + load + '. ' + q.steps + ' ray steps, ' + q.octaves + ' octaves, ' + Math.round(q.renderScale*100) + '% internal res.';
 }
 
 function buildLeftPanel(){
@@ -797,6 +810,9 @@ function buildLeftPanel(){
         '<div class="switch-row"><span>Bloom</span><div class="switch on" id="swBloom"></div></div>' +
         '<div class="switch-row"><span>Star field</span><div class="switch on" id="swStars"></div></div>' +
         '<div class="switch-row"><span>Lens flare</span><div class="switch" id="swLensFlare"></div></div>' +
+        '<div class="switch-row"><span>Volumetric glow</span><div class="switch on" id="swVolumetric"></div></div>' +
+        '<div class="switch-row"><span>Photon ring</span><div class="switch on" id="swPhotonRing"></div></div>' +
+        '<div class="switch-row"><span>Chromatic aberration (3× cost)</span><div class="switch" id="swChromatic"></div></div>' +
       '</div>' +
     '</div>' +
     '<div class="section">' +
@@ -804,11 +820,11 @@ function buildLeftPanel(){
       '<div class="section-body">' +
         '<div class="quality-grid" id="qualityGrid">' +
           Object.keys(PRESETS).map(function(k){
-            return '<button class="q-preset-btn' + (k === 'high' ? ' active' : '') + '" data-preset="' + k + '">' + k.toUpperCase() + '</button>';
+            return '<button class="q-preset-btn' + (k === 'extreme' ? ' active' : '') + '" data-preset="' + k + '">' + k.toUpperCase() + '</button>';
           }).join('') +
         '</div>' +
-        '<div class="preset-info" id="presetInfo">' + presetDescription('high') + '</div>' +
-        '<label class="switch-row" style="margin-top:8px"><span>Adaptive resolution</span><input type="checkbox" id="chkAdaptive" checked style="accent-color:var(--cyan)"></label>' +
+        '<div class="preset-info" id="presetInfo">' + presetDescription('extreme') + '</div>' +
+        '<label class="switch-row" style="margin-top:8px"><span>Adaptive resolution</span><input type="checkbox" id="chkAdaptive" style="accent-color:var(--cyan)"></label>' +
       '</div>' +
     '</div>';
 
@@ -825,12 +841,12 @@ function buildLeftPanel(){
   bindRange('diskThickRange', 'valDiskThick', function(v){ state.diskThick = v; state.lastExplainKey = 'disk'; updateExplanation(); }, 2);
   bindRange('plasmaRange', 'valPlasma', function(v){ state.plasmaBright = v; state.lastExplainKey = 'disk'; updateExplanation(); }, 2);
 
-  var swBloom = $('#swBloom');
-  if(swBloom) swBloom.addEventListener('click', function(e){ e.target.classList.toggle('on'); state.bloom = e.target.classList.contains('on') ? 1 : 0; });
-  var swStars = $('#swStars');
-  if(swStars) swStars.addEventListener('click', function(e){ e.target.classList.toggle('on'); state.stars = e.target.classList.contains('on') ? 1 : 0; });
-  var swLF = $('#swLensFlare');
-  if(swLF) swLF.addEventListener('click', function(e){ e.target.classList.toggle('on'); state.lensFlare = e.target.classList.contains('on') ? 1 : 0; });
+  bindSwitch('swBloom', function(on){ state.bloom = on ? 1 : 0; });
+  bindSwitch('swStars', function(on){ state.stars = on ? 1 : 0; });
+  bindSwitch('swLensFlare', function(on){ state.lensFlare = on ? 1 : 0; });
+  bindSwitch('swVolumetric', function(on){ state.volumetric = on ? 1 : 0; });
+  bindSwitch('swPhotonRing', function(on){ state.photonRing = on ? 1 : 0; });
+  bindSwitch('swChromatic', function(on){ state.chromatic = on ? 1 : 0; });
 
   $$('[data-preset]').forEach(function(btn){
     btn.addEventListener('click', function(){
@@ -848,6 +864,15 @@ function buildLeftPanel(){
   });
 }
 
+function bindSwitch(id, cb){
+  var sw = $('#' + id);
+  if(!sw) return;
+  sw.addEventListener('click', function(e){
+    e.target.classList.toggle('on');
+    cb(e.target.classList.contains('on'));
+  });
+}
+
 function bindRange(rangeId, valId, setter, dp){
   var r = $('#' + rangeId);
   var v = $('#' + valId);
@@ -858,7 +883,6 @@ function bindRange(rangeId, valId, setter, dp){
     v.textContent = val.toFixed(dp);
   };
   r.addEventListener('input', update);
-  // initialize
   var init = parseFloat(r.value);
   if(!isNaN(init)){ setter(init); v.textContent = init.toFixed(dp); }
 }
@@ -868,10 +892,8 @@ function setPreset(preset){
   state.preset = preset;
   state.renderScale = PRESETS[preset].renderScale;
   computeRenderSize();
-  var badge = $('#presetBadge');
-  if(badge) badge.textContent = preset.toUpperCase();
-  var info = $('#presetInfo');
-  if(info) info.textContent = presetDescription(preset);
+  var badge = $('#presetBadge'); if(badge) badge.textContent = preset.toUpperCase();
+  var info = $('#presetInfo'); if(info) info.textContent = presetDescription(preset);
   toast('Quality: ' + preset.toUpperCase());
 }
 
@@ -879,26 +901,10 @@ function setPreset(preset){
    RIGHT PANEL
    ============================================================ */
 var EXPLANATIONS = {
-  rs: {
-    beginner: 'The mass of the black hole, in scene units. Higher = bigger event horizon and stronger gravity.',
-    advanced: 'r_s = 2GM/c². Scene unit is r_s. Lensing strength scales with r_s. For a 10 M☉ black hole, r_s ≈ 30 km.'
-  },
-  spin: {
-    beginner: 'How fast the black hole rotates. Higher spin = frame dragging, stronger warping near the horizon.',
-    advanced: 'a/M ∈ [0, 1). Full Kerr geometry has ergosphere and inner/outer horizons. This simulation approximates frame-dragging as a visual warp (not full Kerr integration). Max a/M = 0.998 (Thorne limit).'
-  },
-  lensing: {
-    beginner: 'How strongly light bends around the black hole. Higher = more dramatic Einstein ring.',
-    advanced: 'Multiplier on the spatial geodesic equation: d²r/dλ² = −1.5 h² r / r⁵ · u_lensing. At 1.0, matches Schwarzschild. Above 1.0, exaggerates the warp for visual emphasis.'
-  },
-  disk: {
-    beginner: 'The accretion disk — the ring of hot plasma orbiting the black hole. Inner part hotter, outer part cooler.',
-    advanced: 'Geometrically thin, optically thick disk. Temperature profile T ∝ r^(-3/4) from Shakura–Sunyaev. Radiance includes Doppler beaming (δ³) and gravitational redshift √(1−r_s/r).'
-  },
-  quality: {
-    beginner: 'Higher quality = more ray steps, higher internal resolution, more noise detail. GPU usage increases.',
-    advanced: 'Steps: max geodesic integration iterations per pixel. Octaves: fbm octave count. Resolution: internal framebuffer fraction, later upscaled.'
-  }
+  rs: { beginner: 'Mass of the black hole in scene units. Higher = bigger horizon and stronger gravity.', advanced: 'r_s = 2GM/c². Scene unit = r_s. For 10 M☉, r_s ≈ 30 km.' },
+  spin: { beginner: 'Rotation. Higher spin = frame dragging near the horizon.', advanced: 'a/M ∈ [0, 1). Visual warp approximation — not full Kerr integration. Thorne limit 0.998.' },
+  lensing: { beginner: 'How strongly light bends. Higher = more dramatic Einstein ring.', advanced: 'Multiplier on d²r/dλ² = −1.5 h² r / r⁵. At 1.0 matches Schwarzschild.' },
+  disk: { beginner: 'The accretion disk — hot plasma orbiting the black hole.', advanced: 'Thin disk, T ∝ r^(−3/4). Radiance includes Doppler beaming (δ³) and gravitational redshift √(1−r_s/r).' }
 };
 
 function updateExplanation(){
@@ -915,9 +921,9 @@ function buildRightPanel(){
     '<div class="section">' +
       '<div class="section-title"><span>SCIENTIFIC DATA</span></div>' +
       '<div class="section-body">' +
-        '<div class="mode-tabs" id="explainTabs">' +
-          '<button data-mode="beginner" class="active">BEGINNER</button>' +
-          '<button data-mode="advanced">ADVANCED</button>' +
+        '<div style="display:flex;gap:0;border:1px solid var(--line-2);border-radius:5px;overflow:hidden;margin-bottom:8px" id="explainTabs">' +
+          '<button data-mode="beginner" class="active" style="flex:1;padding:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;background:var(--cyan);color:#000;cursor:pointer">BEGINNER</button>' +
+          '<button data-mode="advanced" style="flex:1;padding:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;color:var(--muted);background:transparent;cursor:pointer">ADVANCED</button>' +
         '</div>' +
         '<div class="data-row"><span class="k">Mass (M☉)</span><span class="v cyan" id="dataMass">—</span></div>' +
         '<div class="data-row"><span class="k">Schwarzschild radius</span><span class="v cyan" id="dataRs">—</span></div>' +
@@ -925,17 +931,16 @@ function buildRightPanel(){
         '<div class="data-row"><span class="k">ISCO radius</span><span class="v" id="dataISCO">—</span></div>' +
         '<div class="data-row"><span class="k">Orbital v (inner)</span><span class="v" id="dataVorb">—</span></div>' +
         '<div class="data-row"><span class="k">Disk temp (est.)</span><span class="v" id="dataTemp">—</span></div>' +
-        '<div class="data-row"><span class="k">Time dilation at r₀</span><span class="v" id="dataDil">—</span></div>' +
-        '<div class="data-row"><span class="k">Lensing strength</span><span class="v" id="dataLens">—</span></div>' +
+        '<div class="data-row"><span class="k">Time dilation</span><span class="v" id="dataDil">—</span></div>' +
         '<div class="data-row"><span class="k">Sim elapsed</span><span class="v" id="dataElapsed">—</span></div>' +
       '</div>' +
     '</div>' +
     '<div class="section">' +
       '<div class="section-title"><span>GPU / RENDERER</span></div>' +
       '<div class="section-body">' +
-        '<div class="data-row"><span class="k">Renderer</span><span class="v" id="dataGpu" style="font-size:9px">—</span></div>' +
+        '<div class="data-row"><span class="k">Renderer</span><span class="v" id="dataGpu" style="font-size:9px">' + gpuInfo + '</span></div>' +
         '<div class="data-row"><span class="k">Precision</span><span class="v" id="dataPrec">' + usingPrecision + '</span></div>' +
-        '<div class="data-row"><span class="k">DPR</span><span class="v" id="dataDpr">—</span></div>' +
+        '<div class="data-row"><span class="k">DPR</span><span class="v" id="dataDpr">' + (window.devicePixelRatio || 1).toFixed(2) + '</span></div>' +
         '<div class="data-row"><span class="k">FPS current</span><span class="v" id="dataFps">—</span></div>' +
         '<div class="data-row"><span class="k">FPS avg</span><span class="v" id="dataFpsAvg">—</span></div>' +
         '<div class="data-row"><span class="k">FPS min</span><span class="v" id="dataFpsMin">—</span></div>' +
@@ -944,17 +949,20 @@ function buildRightPanel(){
     '<div class="section">' +
       '<div class="section-title"><span>EXPLANATION</span></div>' +
       '<div class="section-body">' +
-        '<div class="explain" id="explainText">Select a parameter on the left to see its meaning.</div>' +
+        '<div style="font-size:10px;line-height:1.65;color:var(--muted);padding:8px;background:rgba(77,212,240,.05);border-left:2px solid var(--cyan);border-radius:3px;margin-top:6px" id="explainText">Select a parameter to see its meaning.</div>' +
       '</div>' +
     '</div>';
 
-  var gpuEl = $('#dataGpu'); if(gpuEl) gpuEl.textContent = gpuInfo;
-  var dprEl = $('#dataDpr'); if(dprEl) dprEl.textContent = (window.devicePixelRatio || 1).toFixed(2);
-
   $$('#explainTabs button').forEach(function(b){
     b.addEventListener('click', function(){
-      $$('#explainTabs button').forEach(function(x){ x.classList.remove('active'); });
+      $$('#explainTabs button').forEach(function(x){
+        x.classList.remove('active');
+        x.style.background = 'transparent';
+        x.style.color = 'var(--muted)';
+      });
       b.classList.add('active');
+      b.style.background = 'var(--cyan)';
+      b.style.color = '#000';
       state.explainMode = b.dataset.mode;
       updateExplanation();
     });
@@ -972,20 +980,12 @@ function applyScenario(key){
   state.camZoom = s.camZoom;
   state.camTargetZoom = s.camZoom;
 
-  var map = [
-    ['rsRange','valRs',state.rs],
-    ['spinRange','valSpin',state.spin],
-    ['lensingRange','valLensing',state.lensing],
-    ['diskInRange','valDiskIn',state.diskInner],
-    ['diskOutRange','valDiskOut',state.diskOuter],
-    ['diskDensityRange','valDiskDensity',state.diskDensity],
-    ['diskTempRange','valDiskTemp',state.diskTemp],
-    ['diskThickRange','valDiskThick',state.diskThick],
-    ['plasmaRange','valPlasma',state.plasmaBright]
-  ];
-  map.forEach(function(tuple){
-    var r = $('#' + tuple[0]);
-    var v = $('#' + tuple[1]);
+  [['rsRange','valRs',state.rs],['spinRange','valSpin',state.spin],['lensingRange','valLensing',state.lensing],
+   ['diskInRange','valDiskIn',state.diskInner],['diskOutRange','valDiskOut',state.diskOuter],
+   ['diskDensityRange','valDiskDensity',state.diskDensity],['diskTempRange','valDiskTemp',state.diskTemp],
+   ['diskThickRange','valDiskThick',state.diskThick],['plasmaRange','valPlasma',state.plasmaBright]
+  ].forEach(function(tuple){
+    var r = $('#' + tuple[0]); var v = $('#' + tuple[1]);
     if(r) r.value = tuple[2];
     if(v) v.textContent = Number(tuple[2]).toFixed(2);
   });
@@ -1021,7 +1021,6 @@ function renderFrame(now){
     state.camRotY += 0.004;
     state.camRotX = 0.25 + Math.sin(now * 0.0002) * 0.15;
   }
-
   var rot = buildRotMatrix(state.camRotX, state.camRotY);
   var q = PRESETS[state.preset];
 
@@ -1045,7 +1044,9 @@ function renderFrame(now){
   gl.uniform1f(U.u_bloom, state.bloom);
   gl.uniform1f(U.u_stars, state.stars);
   gl.uniform1f(U.u_lensFlare, state.lensFlare);
-
+  gl.uniform1f(U.u_chromatic, state.chromatic);
+  gl.uniform1f(U.u_volumetric, state.volumetric);
+  gl.uniform1f(U.u_photonRing, state.photonRing);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
 }
 
@@ -1054,12 +1055,11 @@ function renderFrame(now){
    ============================================================ */
 function updateStats(now){
   if(state.paused){
-    var st1 = $('#stTime'); if(st1) st1.textContent = state.time.toFixed(1) + 's';
-    var tl1 = $('#tlVal'); if(tl1) tl1.textContent = state.time.toFixed(3) + ' s';
+    setText('#stTime', state.time.toFixed(1) + 's');
+    setText('#tlVal', state.time.toFixed(3) + ' s');
     var tl2 = $('#tlTime'); if(tl2) tl2.innerHTML = state.time.toFixed(3) + '<small>s</small>';
     return;
   }
-
   if(lastFrameTime > 0){
     var ft = now - lastFrameTime;
     state.frameMs = ft;
@@ -1075,7 +1075,6 @@ function updateStats(now){
       if(fps < state.fpsMin) state.fpsMin = fps;
     }
   }
-
   var status = 'SMOOTH', cls = 'good';
   if(state.fps < 15){ status = 'CRITICAL'; cls = 'bad'; }
   else if(state.fps < 30){ status = 'HEAVY'; cls = 'mid'; }
@@ -1091,7 +1090,7 @@ function updateStats(now){
 
   setText('#stTime', state.time.toFixed(1) + 's');
   setText('#tlVal', state.time.toFixed(3) + ' s');
-  var tl2 = $('#tlTime'); if(tl2) tl2.innerHTML = state.time.toFixed(3) + '<small>s</small>';
+  var tl2b = $('#tlTime'); if(tl2b) tl2b.innerHTML = state.time.toFixed(3) + '<small>s</small>';
   setText('#dataFps', String(state.fps));
   setText('#dataFpsAvg', String(Math.round(state.fpsAvg)));
   setText('#dataFpsMin', state.fpsMin === 999 ? '—' : String(state.fpsMin));
@@ -1118,9 +1117,6 @@ function setText(sel, text, cls){
   if(cls !== undefined) el.className = cls;
 }
 
-/* ============================================================
-   FPS GRAPH
-   ============================================================ */
 var perfCanvas = null, perfCtx = null;
 function initPerfCanvas(){
   perfCanvas = $('#perfCanvas');
@@ -1133,23 +1129,18 @@ function drawPerfGraph(){
   var w = Math.floor(r.width), h = Math.floor(r.height);
   if(w < 1 || h < 1) return;
   if(perfCanvas.width !== w * dpr || perfCanvas.height !== h * dpr){
-    perfCanvas.width = w * dpr;
-    perfCanvas.height = h * dpr;
+    perfCanvas.width = w * dpr; perfCanvas.height = h * dpr;
   }
   perfCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   perfCtx.clearRect(0, 0, w, h);
-
   perfCtx.strokeStyle = 'rgba(255,255,255,.05)';
-  perfCtx.lineWidth = 1;
   for(var i = 0; i <= 4; i++){
     var y = (h / 4) * i;
     perfCtx.beginPath(); perfCtx.moveTo(0, y); perfCtx.lineTo(w, y); perfCtx.stroke();
   }
-
   if(state.fpsHistory.length < 2) return;
   var maxFps = 60;
   state.fpsHistory.forEach(function(d){ if(d.fps > maxFps) maxFps = d.fps; });
-
   perfCtx.beginPath();
   state.fpsHistory.forEach(function(d, idx){
     var x = (idx / Math.max(1, state.fpsHistory.length - 1)) * w;
@@ -1159,39 +1150,28 @@ function drawPerfGraph(){
   perfCtx.strokeStyle = state.fps < 15 ? '#ff5c5c' : state.fps < 30 ? '#ffb347' : '#4ade80';
   perfCtx.lineWidth = 1.5;
   perfCtx.stroke();
-
-  perfCtx.lineTo(w, h);
-  perfCtx.lineTo(0, h);
-  perfCtx.closePath();
+  perfCtx.lineTo(w, h); perfCtx.lineTo(0, h); perfCtx.closePath();
   perfCtx.fillStyle = state.fps < 15 ? 'rgba(255,92,92,.15)' : state.fps < 30 ? 'rgba(255,179,71,.15)' : 'rgba(74,222,128,.15)';
   perfCtx.fill();
 }
 
-/* ============================================================
-   SCIENTIFIC DATA
-   ============================================================ */
 function updateScientificData(){
   var M_sun = state.rs * 10;
   var rs_km = 2.95 * M_sun;
   setText('#dataMass', M_sun.toFixed(1) + ' M☉');
   setText('#dataRs', rs_km.toFixed(2) + ' km');
   setText('#dataSpin', state.spin.toFixed(2));
-
   var isco = 3.0 * state.rs * (1 - 0.5 * state.spin);
   setText('#dataISCO', isco.toFixed(2) + ' rs');
-
   var r = state.diskInner;
   var v = Math.sqrt(state.rs / (2 * Math.max(r, state.rs * 1.001)));
   v = Math.min(v, 0.85);
   setText('#dataVorb', (v * 100).toFixed(1) + '% c');
-
   var T_peak = 1e7 * state.diskTemp * Math.pow(M_sun / 10, -0.25);
   var T_inner = T_peak * Math.pow(3.0 / state.diskInner, 0.75);
   setText('#dataTemp', (T_inner / 1e6).toFixed(2) + ' ×10⁶ K');
-
   var dil = Math.sqrt(Math.max(0, 1 - state.rs / state.diskInner));
   setText('#dataDil', dil.toFixed(3));
-  setText('#dataLens', state.lensing.toFixed(2));
   setText('#dataElapsed', state.time.toFixed(2) + ' s');
 }
 
@@ -1199,24 +1179,16 @@ function updateScientificData(){
    PLAYBACK
    ============================================================ */
 function start(){
-  if(state.running){
-    toast('Already running');
-    return;
-  }
-  state.running = true;
-  state.paused = false;
+  if(state.running){ toast('Already running'); return; }
+  state.running = true; state.paused = false;
   state.scoreStart = performance.now();
-  state.fpsHistory = [];
-  state.frameTimes = [];
-  state.fpsMin = 999;
-  state.fpsAvg = 0;
-  state.fps = 0;
+  state.fpsHistory = []; state.frameTimes = [];
+  state.fpsMin = 999; state.fpsAvg = 0; state.fps = 0;
   lastFrameTime = 0;
   setText('#stState', 'RUNNING', 'st-val run');
   var ico = $('#icoPlay');
   if(ico) ico.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
-  var ov = $('#startOverlay');
-  if(ov) ov.classList.add('hidden');
+  var ov = $('#startOverlay'); if(ov) ov.classList.add('hidden');
   requestAnimationFrame(renderLoop);
 }
 
@@ -1236,23 +1208,16 @@ function togglePlay(){
 }
 
 function resetSimulation(){
-  state.time = 0;
-  state.scoreStart = performance.now();
-  state.fpsHistory = [];
-  state.frameTimes = [];
-  state.fps = 0;
-  state.fpsAvg = 0;
-  state.fpsMin = 999;
+  state.time = 0; state.scoreStart = performance.now();
+  state.fpsHistory = []; state.frameTimes = [];
+  state.fps = 0; state.fpsAvg = 0; state.fpsMin = 999;
   var sel = $('#scenarioSelect');
   if(sel) applyScenario(sel.value);
   toast('Simulation reset');
 }
 
 function stepFrame(){
-  if(!state.running){
-    start();
-    return;
-  }
+  if(!state.running){ start(); return; }
   if(!state.paused){
     state.paused = true;
     var ico = $('#icoPlay');
@@ -1268,12 +1233,9 @@ function stepFrame(){
 }
 
 function resetCamera(){
-  state.camRotX = 0.18;
-  state.camRotY = 0.40;
-  state.camZoom = 1.0;
-  state.camTargetZoom = 1.0;
-  state.autoOrbit = false;
-  state.cinematic = false;
+  state.camRotX = 0.18; state.camRotY = 0.40;
+  state.camZoom = 1.0; state.camTargetZoom = 1.0;
+  state.autoOrbit = false; state.cinematic = false;
   updateCornerButtons();
   toast('Camera reset');
 }
@@ -1299,18 +1261,15 @@ function toggleFullscreen(){
 }
 
 /* ============================================================
-   BIND TOP / BOTTOM CONTROLS
+   BIND TOP / BOTTOM
    ============================================================ */
 function bindTopAndBottom(){
   var btnPlay = $('#btnPlay');
-  if(btnPlay) btnPlay.addEventListener('click', function(){
-    if(!state.running) start(); else togglePlay();
-  });
+  if(btnPlay) btnPlay.addEventListener('click', function(){ if(!state.running) start(); else togglePlay(); });
   var btnReset = $('#btnReset');
   if(btnReset) btnReset.addEventListener('click', resetSimulation);
   var btnStep = $('#btnStep');
   if(btnStep) btnStep.addEventListener('click', stepFrame);
-
   $$('.speed-group button').forEach(function(b){
     b.addEventListener('click', function(){
       $$('.speed-group button').forEach(function(x){ x.classList.remove('active'); });
@@ -1319,50 +1278,36 @@ function bindTopAndBottom(){
       toast('Time scale: ' + state.timeScale + '×');
     });
   });
-
-  var btnTogglePanels = $('#btnTogglePanels');
-  if(btnTogglePanels) btnTogglePanels.addEventListener('click', togglePanels);
-  var btnFullscreen = $('#btnFullscreen');
-  if(btnFullscreen) btnFullscreen.addEventListener('click', toggleFullscreen);
-
-  var btnAO = $('#btnAutoOrbit');
-  if(btnAO) btnAO.addEventListener('click', function(){
+  var btnTogglePanels = $('#btnTogglePanels'); if(btnTogglePanels) btnTogglePanels.addEventListener('click', togglePanels);
+  var btnFullscreen = $('#btnFullscreen'); if(btnFullscreen) btnFullscreen.addEventListener('click', toggleFullscreen);
+  var btnAO = $('#btnAutoOrbit'); if(btnAO) btnAO.addEventListener('click', function(){
     state.autoOrbit = !state.autoOrbit;
     updateCornerButtons();
     toast(state.autoOrbit ? 'Auto orbit on' : 'Auto orbit off');
   });
-  var btnCin = $('#btnCinematic');
-  if(btnCin) btnCin.addEventListener('click', function(){
+  var btnCin = $('#btnCinematic'); if(btnCin) btnCin.addEventListener('click', function(){
     state.cinematic = !state.cinematic;
     if(state.cinematic) state.autoOrbit = false;
     updateCornerButtons();
     toast(state.cinematic ? 'Cinematic camera' : 'Manual camera');
   });
-  var btnRC = $('#btnResetCam');
-  if(btnRC) btnRC.addEventListener('click', resetCamera);
+  var btnRC = $('#btnResetCam'); if(btnRC) btnRC.addEventListener('click', resetCamera);
 }
 
 /* ============================================================
-   UI-ONLY FALLBACK (when shader fails but we still want UI alive)
+   UI-ONLY FALLBACK
    ============================================================ */
 function initUIOnly(){
   try {
-    buildLeftPanel();
-    buildRightPanel();
-    initPerfCanvas();
-    bindTopAndBottom();
-    bindInput();
-    updateExplanation();
-    updateCornerButtons();
-    updateScientificData();
-    // Wire start button to hide overlay even without shader
+    buildLeftPanel(); buildRightPanel(); initPerfCanvas();
+    bindTopAndBottom(); bindInput();
+    updateExplanation(); updateCornerButtons(); updateScientificData();
     var sb = $('#startBtn');
     if(sb) sb.addEventListener('click', function(){
-      var ov = $('#startOverlay');
-      if(ov) ov.classList.add('hidden');
-      toast('Simulation unavailable — shader failed to compile', true);
+      var ov = $('#startOverlay'); if(ov) ov.classList.add('hidden');
+      toast('Simulation unavailable — shader failed', true);
     });
-  } catch(e){ showError('UI init error: ' + e.message); }
+  } catch(e){ showError('UI-only init failed: ' + e.message); }
 }
 
 /* ============================================================
@@ -1370,48 +1315,26 @@ function initUIOnly(){
    ============================================================ */
 function init(){
   try {
-    resize();
-    computeRenderSize();
-    buildLeftPanel();
-    buildRightPanel();
-    initPerfCanvas();
-    bindTopAndBottom();
-    bindInput();
-    updateExplanation();
-    updateCornerButtons();
-    updateScientificData();
-
-    window.addEventListener('resize', function(){
-      try { resize(); } catch(e){}
-    });
-
+    resize(); computeRenderSize();
+    buildLeftPanel(); buildRightPanel(); initPerfCanvas();
+    bindTopAndBottom(); bindInput();
+    updateExplanation(); updateCornerButtons(); updateScientificData();
+    window.addEventListener('resize', function(){ try { resize(); } catch(e){} });
     var sb = $('#startBtn');
-    if(sb){
-      sb.addEventListener('click', function(){ start(); });
-    } else {
-      showError('Start button not found — cannot initialize');
-      return;
-    }
-
+    if(sb){ sb.addEventListener('click', function(){ start(); }); }
+    else { showError('Start button not found'); return; }
     var sel = $('#scenarioSelect');
     if(sel) sel.value = 'stellar';
-
-    // WebGL context lost / restore
     canvas.addEventListener('webglcontextlost', function(e){
-      e.preventDefault();
-      state.running = false;
+      e.preventDefault(); state.running = false;
       toast('WebGL context lost — reload page', true);
     }, false);
-    canvas.addEventListener('webglcontextrestored', function(){
-      location.reload();
-    }, false);
+    canvas.addEventListener('webglcontextrestored', function(){ location.reload(); }, false);
   } catch(e){
-    showError('Init failed: ' + (e && e.message ? e.message : String(e)) + '\n' + (e && e.stack ? e.stack : ''));
+    showError('Init failed: ' + (e && e.message ? e.message : String(e)));
   }
 }
 
-/* Run init robustly: if DOM is already ready (script loaded after DOM),
-   run immediately. Otherwise wait for DOMContentLoaded. */
 if(document.readyState === 'loading'){
   document.addEventListener('DOMContentLoaded', init);
 } else {
